@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>裁量収入マネージャー</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .modal-sheet {
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- アプリコンテナ（PC表示時はスマホ幅で中央寄せ） -->
+  <div class="max-w-md mx-auto min-h-screen relative">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+      <h1 id="headerTitle" class="text-lg font-bold text-slate-800">裁量収入マネージャー</h1>
+      <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600">月次管理</span>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="p-4 space-y-4">
+
+      <!-- タブ1: ホーム -->
+      <section id="tab-home" class="space-y-4">
+        <!-- メインカード -->
+        <div id="heroCard" class="rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500">
+          <div class="flex items-center justify-between opacity-90 text-xs font-medium mb-1">
+            <span>今月の裁量収入（自由に使えるお金）</span>
+            <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">余裕あり</span>
+          </div>
+          <div id="discretionaryAmount" class="text-4xl font-extrabold tracking-tight my-2">¥0</div>
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
+            <div>
+              <div class="text-xs opacity-80">1週間あたり</div>
+              <div id="weeklyAmount" class="text-lg font-bold">¥0</div>
+            </div>
+            <div>
+              <div class="text-xs opacity-80">1日あたり</div>
+              <div id="dailyAmount" class="text-lg font-bold">¥0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 配分バー -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex justify-between items-center text-sm font-bold">
+            <span>手取り収入の配分</span>
+            <span id="discretionaryRate" class="text-emerald-600">0%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+            <div id="barExpense" class="bg-rose-400 h-full transition-all" style="width: 0%"></div>
+            <div id="barSavings" class="bg-sky-400 h-full transition-all" style="width: 0%"></div>
+            <div id="barDiscretionary" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-500 pt-1">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>必須支出</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>先取り貯蓄</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>裁量収入</span>
+          </div>
+        </div>
+
+        <!-- サマリー数値 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+            <div class="text-[11px] text-slate-500">手取り収入</div>
+            <div id="sumIncome" class="text-sm font-bold text-slate-800 mt-1">¥0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+            <div class="text-[11px] text-slate-500">必須支出</div>
+            <div id="sumExpense" class="text-sm font-bold text-rose-500 mt-1">¥0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+            <div class="text-[11px] text-slate-500">先取り貯蓄</div>
+            <div id="sumSavings" class="text-sm font-bold text-sky-500 mt-1">¥0</div>
+          </div>
+        </div>
+
+        <!-- 先取り貯蓄トグル -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-bold text-slate-800">先取り貯蓄を差し引く</div>
+            <div class="text-xs text-slate-500">OFFにすると貯蓄を含めた余剰額を表示</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="deductSavingsToggle" class="sr-only peer" checked onchange="toggleSavingsDeduct()" />
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+      </section>
+
+      <!-- タブ2: 入力 -->
+      <section id="tab-input" class="hidden space-y-4">
+        <!-- サブタブ切り替え -->
+        <div class="grid grid-cols-3 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+          <button onclick="switchInputType('income')" id="subtab-income" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">収入</button>
+          <button onclick="switchInputType('expense')" id="subtab-expense" class="py-2 rounded-lg text-slate-500 transition">必須支出</button>
+          <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">先取り貯蓄</button>
+        </div>
+
+        <!-- リスト表示 -->
+        <div id="itemList" class="space-y-2.5"></div>
+
+        <!-- 追加ボタン -->
+        <button onclick="openModal()" class="w-full py-3.5 rounded-2xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
+          <span class="text-lg leading-none">＋</span> 項目を追加する
+        </button>
+      </section>
+
+      <!-- タブ3: 分析 -->
+      <section id="tab-analytics" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+          <h2 class="text-sm font-bold text-slate-800 mb-3">収支バランス内訳</h2>
+          <div class="relative h-64 flex items-center justify-center">
+            <canvas id="budgetChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <h2 class="text-sm font-bold text-slate-800">カテゴリ別詳細</h2>
+          <div id="analyticsBreakdown" class="space-y-2 text-sm"></div>
+        </div>
+      </section>
+
+      <!-- タブ4: 設定 -->
+      <section id="tab-settings" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">データ管理</h2>
+          <button onclick="loadSampleData()" class="w-full py-3 px-4 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm text-left flex justify-between items-center">
+            <span>サンプルデータを読み込む</span>
+            <span class="text-slate-400">→</span>
+          </button>
+          <button onclick="resetAllData()" class="w-full py-3 px-4 rounded-xl bg-rose-50 active:bg-rose-100 text-rose-600 font-bold text-sm text-left flex justify-between items-center">
+            <span>すべてのデータを初期化</span>
+            <span class="text-rose-400">→</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2 text-xs text-slate-500">
+          <h2 class="text-sm font-bold text-slate-800">このアプリについて</h2>
+          <p>入力した金額データはお使いのスマホ内（ブラウザ）にのみ保存され、外部サーバーには送信されません。</p>
+          <p>スマホの「ホーム画面に追加」を使うと、通常のアプリのように全画面で快適に利用できます。</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 下部タブバー -->
+    <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
+      <div class="max-w-md mx-auto grid grid-cols-4 h-16">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center text-emerald-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="text-[10px] font-bold mt-0.5">ホーム</span>
+        </button>
+        <button onclick="switchTab('input')" id="nav-input" class="flex flex-col items-center justify-center text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          <span class="text-[10px] font-bold mt-0.5">入力</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="nav-analytics" class="flex flex-col items-center justify-center text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          <span class="text-[10px] font-bold mt-0.5">分析</span>
+        </button>
+        <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span class="text-[10px] font-bold mt-0.5">設定</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- 追加・編集ボトムシートモーダル -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-end justify-center">
+    <div class="modal-sheet bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-800">項目を追加</h3>
+        <button onclick="closeModal()" class="text-slate-400 p-1 text-xl leading-none">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">項目名</label>
+          <input id="inputName" type="text" placeholder="例：手取り給与、家賃、積立NISA" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 mb-1">金額（円）</label>
+          <input id="inputAmount" type="number" inputmode="numeric" placeholder="例：70000" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div id="categoryField" class="hidden">
+          <label class="block text-xs font-bold text-slate-500 mb-1">カテゴリ</label>
+          <select id="inputCategory" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+            <option value="住居">住居</option>
+            <option value="光熱">光熱</option>
+            <option value="通信">通信</option>
+            <option value="食費">食費</option>
+            <option value="日用品">日用品</option>
+            <option value="保険">保険</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+      </div>
+      <button onclick="saveItem()" class="w-full py-3.5 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm">保存する</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'discretionary_income_pwa_v1';
+    const DEFAULT_DATA = {
+      deductSavings: true,
+      income: [
+        { id: 'i1', name: '手取り給与', amount: 280000 }
+      ],
+      expense: [
+        { id: 'e1', name: '家賃', amount: 75000, category: '住居' },
+        { id: 'e2', name: '水道・光熱費', amount: 12000, category: '光熱' },
+        { id: 'e3', name: 'スマホ・ネット', amount: 8000, category: '通信' },
+        { id: 'e4', name: '食費（自炊・基本）', amount: 35000, category: '食費' },
+        { id: 'e5', name: '日用品', amount: 8000, category: '日用品' }
+      ],
+      savings: [
+        { id: 's1', name: '積立NISA・貯金', amount: 50000 }
+      ]
+    };
+
+    let state = loadState();
+    let currentTab = 'home';
+    let currentInputType = 'income';
+    let editingId = null;
+    let chartInstance = null;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmt(num) {
+      return '¥' + Math.round(num).toLocaleString('ja-JP');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'input', 'analytics', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById('nav-' + t);
+        nav.classList.toggle('text-emerald-600', t === tab);
+        nav.classList.toggle('text-slate-400', t !== tab);
+      });
+      const titles = { home: '裁量収入マネージャー', input: '収支の入力', analytics: '収支分析', settings: '設定' };
+      document.getElementById('headerTitle').textContent = titles[tab];
+      if (tab === 'analytics') renderChart();
+    }
+
+    function switchInputType(type) {
+      currentInputType = type;
+      ['income', 'expense', 'savings'].forEach(t => {
+        const btn = document.getElementById('subtab-' + t);
+        if (t === type) {
+          btn.className = 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition';
+        } else {
+          btn.className = 'py-2 rounded-lg text-slate-500 transition';
+        }
+      });
+      renderItemList();
+    }
+
+    function toggleSavingsDeduct() {
+      state.deductSavings = document.getElementById('deductSavingsToggle').checked;
+      saveState();
+    }
+
+    function openModal(id = null) {
+      editingId = id;
+      const modal = document.getElementById('itemModal');
+      const catField = document.getElementById('categoryField');
+      catField.classList.toggle('hidden', currentInputType !== 'expense');
+
+      if (id) {
+        const item = state[currentInputType].find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = '項目を編集';
+        document.getElementById('inputName').value = item.name;
+        document.getElementById('inputAmount').value = item.amount;
+        if (item.category) document.getElementById('inputCategory').value = item.category;
+      } else {
+        document.getElementById('modalTitle').textContent = '項目を追加';
+        document.getElementById('inputName').value = '';
+        document.getElementById('inputAmount').value = '';
+        document.getElementById('inputCategory').value = '住居';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    function saveItem() {
+      const name = document.getElementById('inputName').value.trim();
+      const amount = Number(document.getElementById('inputAmount').value);
+      const category = document.getElementById('inputCategory').value;
+      if (!name || isNaN(amount) || amount < 0) {
+        alert('項目名と正しい金額を入力してください');
+        return;
+      }
+
+      if (editingId) {
+        const item = state[currentInputType].find(x => x.id === editingId);
+        item.name = name;
+        item.amount = amount;
+        if (currentInputType === 'expense') item.category = category;
+      } else {
+        const newItem = { id: Date.now().toString(), name, amount };
+        if (currentInputType === 'expense') newItem.category = category;
+        state[currentInputType].push(newItem);
+      }
+      closeModal();
+      saveState();
+    }
+
+    function deleteItem(id) {
+      if (!confirm('この項目を削除しますか？')) return;
+      state[currentInputType] = state[currentInputType].filter(x => x.id !== id);
+      saveState();
+    }
+
+    function loadSampleData() {
+      if (!confirm('現在のデータを上書きしてサンプルデータを読み込みますか？')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      switchTab('home');
+    }
+
+    function resetAllData() {
+      if (!confirm('すべてのデータを削除して0円にしますか？')) return;
+      state = { deductSavings: true, income: [], expense: [], savings: [] };
+      saveState();
+      switchTab('home');
+    }
+
+    function calcTotals() {
+      const totalIncome = state.income.reduce((s, x) => s + x.amount, 0);
+      const totalExpense = state.expense.reduce((s, x) => s + x.amount, 0);
+      const totalSavings = state.savings.reduce((s, x) => s + x.amount, 0);
+      const discretionary = totalIncome - totalExpense - (state.deductSavings ? totalSavings : 0);
+      return { totalIncome, totalExpense, totalSavings, discretionary };
+    }
+
+    function renderHome() {
+      const { totalIncome, totalExpense, totalSavings, discretionary } = calcTotals();
+      const hero = document.getElementById('heroCard');
+      const badge = document.getElementById('statusBadge');
+
+      if (discretionary < 0) {
+        hero.className = 'rounded-2xl p-5 text-white shadow-md transition-colors bg-rose-500';
+        badge.textContent = '赤字注意';
+      } else {
+        hero.className = 'rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500';
+        badge.textContent = 'プラス';
+      }
+
+      document.getElementById('discretionaryAmount').textContent = fmt(discretionary);
+      document.getElementById('weeklyAmount').textContent = fmt((discretionary / 30) * 7);
+      document.getElementById('dailyAmount').textContent = fmt(discretionary / 30);
+
+      document.getElementById('sumIncome').textContent = fmt(totalIncome);
+      document.getElementById('sumExpense').textContent = fmt(totalExpense);
+      document.getElementById('sumSavings').textContent = fmt(totalSavings);
+      document.getElementById('deductSavingsToggle').checked = state.deductSavings;
+
+      const base = totalIncome > 0 ? totalIncome : 1;
+      const expPct = Math.min(100, (totalExpense / base) * 100);
+      const savPct = state.deductSavings ? Math.min(100 - expPct, (totalSavings / base) * 100) : 0;
+      const disPct = discretionary > 0 ? Math.max(0, 100 - expPct - savPct) : 0;
+
+      document.getElementById('barExpense').style.width = expPct + '%';
+      document.getElementById('barSavings').style.width = savPct + '%';
+      document.getElementById('barDiscretionary').style.width = disPct + '%';
+      document.getElementById('discretionaryRate').textContent = totalIncome > 0 ? Math.round((discretionary / totalIncome) * 100) + '%' : '0%';
+    }
+
+    function renderItemList() {
+      const list = document.getElementById('itemList');
+      const items = state[currentInputType];
+      if (items.length === 0) {
+        list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-100">まだ項目がありません</div>';
+        return;
+      }
+      list.innerHTML = items.map(item => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between">
+          <div class="min-w-0 pr-2" onclick="openModal('${item.id}')">
+            <div class="flex items-center gap-1.5">
+              ${item.category ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.category}</span>` : ''}
+              <span class="text-sm font-bold text-slate-800 truncate">${item.name}</span>
+            </div>
+            <div class="text-base font-extrabold text-slate-700 mt-0.5">${fmt(item.amount)}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="openModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">編集</button>
+            <button onclick="deleteItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-xs font-bold text-rose-500">削除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderChart() {
+      const { totalIncome, totalSavings, discretionary } = calcTotals();
+      const catTotals = {};
+      state.expense.forEach(e => {
+        catTotals[e.category || 'その他'] = (catTotals[e.category || 'その他'] || 0) + e.amount;
+      });
+
+      const labels = [];
+      const data = [];
+      const colors = [];
+      const palette = ['#fb7185', '#f472b6', '#fb923c', '#facc15', '#a78bfa', '#94a3b8', '#cbd5e1'];
+
+      Object.entries(catTotals).forEach(([cat, val], idx) => {
+        if (val > 0) {
+          labels.push(cat);
+          data.push(val);
+          colors.push(palette[idx % palette.length]);
+        }
+      });
+
+      if (state.deductSavings && totalSavings > 0) {
+        labels.push('先取り貯蓄');
+        data.push(totalSavings);
+        colors.push('#38bdf8');
+      }
+      if (discretionary > 0) {
+        labels.push('裁量収入');
+        data.push(discretionary);
+        colors.push('#10b981');
+      }
+
+      const ctx = document.getElementById('budgetChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+
+      const breakdown = document.getElementById('analyticsBreakdown');
+      const total = data.reduce((a, b) => a + b, 0) || 1;
+      breakdown.innerHTML = labels.map((label, i) => `
+        <div class="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full inline-block" style="background:${colors[i]}"></span>
+            <span class="font-medium text-slate-700">${label}</span>
+          </div>
+          <div class="text-right">
+            <span class="font-bold text-slate-800">${fmt(data[i])}</span>
+            <span class="text-xs text-slate-400 ml-1">(${Math.round((data[i] / total) * 100)}%)</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderHome();
+      renderItemList();
+      if (currentTab === 'analytics') renderChart();
+    }
+
+    // Service Worker 登録
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
