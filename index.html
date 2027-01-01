@@ -28,7 +28,6 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <!-- アプリコンテナ（PC表示時はスマホ幅で中央寄せ） -->
   <div class="max-w-md mx-auto min-h-screen relative">
 
     <!-- ヘッダー -->
@@ -42,26 +41,43 @@
 
       <!-- タブ1: ホーム -->
       <section id="tab-home" class="space-y-4">
-        <!-- メインカード -->
+        <!-- メインカード（残り使えるお金） -->
         <div id="heroCard" class="rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500">
           <div class="flex items-center justify-between opacity-90 text-xs font-medium mb-1">
-            <span>今月の裁量収入（自由に使えるお金）</span>
+            <span>今月あと使えるお金（追加投資の余力）</span>
             <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">余裕あり</span>
           </div>
-          <div id="discretionaryAmount" class="text-4xl font-extrabold tracking-tight my-2">¥0</div>
+          <div id="remainingAmount" class="text-4xl font-extrabold tracking-tight my-2">¥0</div>
+
+          <!-- 裁量予算の消化バー -->
+          <div class="mt-3">
+            <div class="flex justify-between text-[11px] opacity-90 mb-1">
+              <span>使用済み: <strong id="usedDiscretionaryText">¥0</strong></span>
+              <span>月の予算: <strong id="totalDiscretionaryText">¥0</strong></span>
+            </div>
+            <div class="w-full h-2 bg-black/15 rounded-full overflow-hidden">
+              <div id="usedBar" class="bg-white h-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
             <div>
-              <div class="text-xs opacity-80">1週間あたり</div>
+              <div class="text-xs opacity-80">1週間あたり目安</div>
               <div id="weeklyAmount" class="text-lg font-bold">¥0</div>
             </div>
             <div>
-              <div class="text-xs opacity-80">1日あたり</div>
+              <div class="text-xs opacity-80">1日あたり目安</div>
               <div id="dailyAmount" class="text-lg font-bold">¥0</div>
             </div>
           </div>
         </div>
 
-        <!-- 配分バー -->
+        <!-- クイック追加ボタン -->
+        <button onclick="quickAddSpending()" class="w-full py-3 rounded-2xl bg-white active:bg-slate-100 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
+          <span>＋</span> 交際費・裁量支出を記録する
+        </button>
+
+        <!-- 手取り収入の配分バー -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex justify-between items-center text-sm font-bold">
             <span>手取り収入の配分</span>
@@ -70,28 +86,34 @@
           <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
             <div id="barExpense" class="bg-rose-400 h-full transition-all" style="width: 0%"></div>
             <div id="barSavings" class="bg-sky-400 h-full transition-all" style="width: 0%"></div>
-            <div id="barDiscretionary" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
+            <div id="barSpending" class="bg-amber-400 h-full transition-all" style="width: 0%"></div>
+            <div id="barRemaining" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
           </div>
-          <div class="flex justify-between text-xs text-slate-500 pt-1">
+          <div class="grid grid-cols-2 gap-y-1 text-xs text-slate-500 pt-1">
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>必須支出</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>先取り貯蓄</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>裁量収入</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>裁量支出（使用済）</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>残り（余剰）</span>
           </div>
         </div>
 
         <!-- サマリー数値 -->
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
             <div class="text-[11px] text-slate-500">手取り収入</div>
-            <div id="sumIncome" class="text-sm font-bold text-slate-800 mt-1">¥0</div>
+            <div id="sumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
           </div>
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
             <div class="text-[11px] text-slate-500">必須支出</div>
-            <div id="sumExpense" class="text-sm font-bold text-rose-500 mt-1">¥0</div>
+            <div id="sumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
           </div>
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 text-center">
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
             <div class="text-[11px] text-slate-500">先取り貯蓄</div>
-            <div id="sumSavings" class="text-sm font-bold text-sky-500 mt-1">¥0</div>
+            <div id="sumSavings" class="text-base font-bold text-sky-500 mt-0.5">¥0</div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+            <div class="text-[11px] text-slate-500">裁量支出（交際費等）</div>
+            <div id="sumSpending" class="text-base font-bold text-amber-500 mt-0.5">¥0</div>
           </div>
         </div>
 
@@ -110,11 +132,12 @@
 
       <!-- タブ2: 入力 -->
       <section id="tab-input" class="hidden space-y-4">
-        <!-- サブタブ切り替え -->
-        <div class="grid grid-cols-3 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
-          <button onclick="switchInputType('income')" id="subtab-income" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">収入</button>
+        <!-- サブタブ切り替え（4つ） -->
+        <div class="grid grid-cols-4 bg-slate-200/70 p-1 rounded-xl text-[11px] font-bold">
+          <button onclick="switchInputType('spending')" id="subtab-spending" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">裁量支出</button>
+          <button onclick="switchInputType('income')" id="subtab-income" class="py-2 rounded-lg text-slate-500 transition">収入</button>
           <button onclick="switchInputType('expense')" id="subtab-expense" class="py-2 rounded-lg text-slate-500 transition">必須支出</button>
-          <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">先取り貯蓄</button>
+          <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">貯蓄</button>
         </div>
 
         <!-- リスト表示 -->
@@ -124,12 +147,19 @@
         <button onclick="openModal()" class="w-full py-3.5 rounded-2xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
           <span class="text-lg leading-none">＋</span> 項目を追加する
         </button>
+
+        <!-- 裁量支出タブのみ表示する月次リセット -->
+        <div id="resetSpendingArea" class="pt-2">
+          <button onclick="resetSpendingOnly()" class="w-full py-2.5 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-600 font-bold text-xs">
+            今月の裁量支出だけリセット（翌月用）
+          </button>
+        </div>
       </section>
 
       <!-- タブ3: 分析 -->
       <section id="tab-analytics" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-          <h2 class="text-sm font-bold text-slate-800 mb-3">収支バランス内訳</h2>
+          <h2 class="text-sm font-bold text-slate-800 mb-3">全体の収支バランス</h2>
           <div class="relative h-64 flex items-center justify-center">
             <canvas id="budgetChart"></canvas>
           </div>
@@ -144,6 +174,10 @@
       <section id="tab-settings" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <h2 class="text-sm font-bold text-slate-800">データ管理</h2>
+          <button onclick="resetSpendingOnly()" class="w-full py-3 px-4 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-700 font-bold text-sm text-left flex justify-between items-center">
+            <span>裁量支出（交際費等）だけリセット</span>
+            <span class="text-amber-400">→</span>
+          </button>
           <button onclick="loadSampleData()" class="w-full py-3 px-4 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm text-left flex justify-between items-center">
             <span>サンプルデータを読み込む</span>
             <span class="text-slate-400">→</span>
@@ -196,23 +230,15 @@
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">項目名</label>
-          <input id="inputName" type="text" placeholder="例：手取り給与、家賃、積立NISA" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+          <input id="inputName" type="text" placeholder="例：飲み会、カフェ、趣味" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">金額（円）</label>
-          <input id="inputAmount" type="number" inputmode="numeric" placeholder="例：70000" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+          <input id="inputAmount" type="number" inputmode="numeric" placeholder="例：5000" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div id="categoryField" class="hidden">
           <label class="block text-xs font-bold text-slate-500 mb-1">カテゴリ</label>
-          <select id="inputCategory" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-            <option value="住居">住居</option>
-            <option value="光熱">光熱</option>
-            <option value="通信">通信</option>
-            <option value="食費">食費</option>
-            <option value="日用品">日用品</option>
-            <option value="保険">保険</option>
-            <option value="その他">その他</option>
-          </select>
+          <select id="inputCategory" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
         </div>
       </div>
       <button onclick="saveItem()" class="w-full py-3.5 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm">保存する</button>
@@ -221,6 +247,9 @@
 
   <script>
     const STORAGE_KEY = 'discretionary_income_pwa_v1';
+    const EXPENSE_CATEGORIES = ['住居', '光熱', '通信', '食費', '日用品', '保険', 'その他'];
+    const SPENDING_CATEGORIES = ['交際費', '外食・カフェ', '趣味・娯楽', '美容・衣服', '旅行・イベント', 'その他'];
+
     const DEFAULT_DATA = {
       deductSavings: true,
       income: [
@@ -235,19 +264,27 @@
       ],
       savings: [
         { id: 's1', name: '積立NISA・貯金', amount: 50000 }
+      ],
+      spending: [
+        { id: 'sp1', name: '友人との食事', amount: 6000, category: '交際費' },
+        { id: 'sp2', name: 'カフェ・コーヒー豆', amount: 3000, category: '外食・カフェ' }
       ]
     };
 
     let state = loadState();
     let currentTab = 'home';
-    let currentInputType = 'income';
+    let currentInputType = 'spending';
     let editingId = null;
     let chartInstance = null;
 
     function loadState() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) {}
+        try {
+          const parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed.spending)) parsed.spending = [];
+          return parsed;
+        } catch (e) {}
       }
       return JSON.parse(JSON.stringify(DEFAULT_DATA));
     }
@@ -276,7 +313,7 @@
 
     function switchInputType(type) {
       currentInputType = type;
-      ['income', 'expense', 'savings'].forEach(t => {
+      ['spending', 'income', 'expense', 'savings'].forEach(t => {
         const btn = document.getElementById('subtab-' + t);
         if (t === type) {
           btn.className = 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition';
@@ -284,7 +321,14 @@
           btn.className = 'py-2 rounded-lg text-slate-500 transition';
         }
       });
+      document.getElementById('resetSpendingArea').classList.toggle('hidden', type !== 'spending');
       renderItemList();
+    }
+
+    function quickAddSpending() {
+      switchTab('input');
+      switchInputType('spending');
+      openModal();
     }
 
     function toggleSavingsDeduct() {
@@ -296,19 +340,32 @@
       editingId = id;
       const modal = document.getElementById('itemModal');
       const catField = document.getElementById('categoryField');
-      catField.classList.toggle('hidden', currentInputType !== 'expense');
+      const catSelect = document.getElementById('inputCategory');
+      const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
+
+      catField.classList.toggle('hidden', !hasCategory);
+      if (hasCategory) {
+        const cats = currentInputType === 'expense' ? EXPENSE_CATEGORIES : SPENDING_CATEGORIES;
+        catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
 
       if (id) {
         const item = state[currentInputType].find(x => x.id === id);
         document.getElementById('modalTitle').textContent = '項目を編集';
         document.getElementById('inputName').value = item.name;
         document.getElementById('inputAmount').value = item.amount;
-        if (item.category) document.getElementById('inputCategory').value = item.category;
+        if (item.category) catSelect.value = item.category;
       } else {
+        const placeholders = {
+          spending: '例：飲み会、外食、趣味',
+          income: '例：手取り給与、副収入',
+          expense: '例：家賃、光熱費、通信費',
+          savings: '例：積立NISA、貯金'
+        };
         document.getElementById('modalTitle').textContent = '項目を追加';
         document.getElementById('inputName').value = '';
+        document.getElementById('inputName').placeholder = placeholders[currentInputType];
         document.getElementById('inputAmount').value = '';
-        document.getElementById('inputCategory').value = '住居';
       }
       modal.classList.remove('hidden');
     }
@@ -321,6 +378,8 @@
       const name = document.getElementById('inputName').value.trim();
       const amount = Number(document.getElementById('inputAmount').value);
       const category = document.getElementById('inputCategory').value;
+      const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
+
       if (!name || isNaN(amount) || amount < 0) {
         alert('項目名と正しい金額を入力してください');
         return;
@@ -330,10 +389,10 @@
         const item = state[currentInputType].find(x => x.id === editingId);
         item.name = name;
         item.amount = amount;
-        if (currentInputType === 'expense') item.category = category;
+        if (hasCategory) item.category = category;
       } else {
         const newItem = { id: Date.now().toString(), name, amount };
-        if (currentInputType === 'expense') newItem.category = category;
+        if (hasCategory) newItem.category = category;
         state[currentInputType].push(newItem);
       }
       closeModal();
@@ -346,6 +405,13 @@
       saveState();
     }
 
+    function resetSpendingOnly() {
+      if (!confirm('今月の裁量支出（交際費など）だけをすべて削除して0円に戻しますか？\n※収入・必須支出・貯蓄はそのまま残ります。')) return;
+      state.spending = [];
+      saveState();
+      switchTab('home');
+    }
+
     function loadSampleData() {
       if (!confirm('現在のデータを上書きしてサンプルデータを読み込みますか？')) return;
       state = JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -355,7 +421,7 @@
 
     function resetAllData() {
       if (!confirm('すべてのデータを削除して0円にしますか？')) return;
-      state = { deductSavings: true, income: [], expense: [], savings: [] };
+      state = { deductSavings: true, income: [], expense: [], savings: [], spending: [] };
       saveState();
       switchTab('home');
     }
@@ -364,41 +430,52 @@
       const totalIncome = state.income.reduce((s, x) => s + x.amount, 0);
       const totalExpense = state.expense.reduce((s, x) => s + x.amount, 0);
       const totalSavings = state.savings.reduce((s, x) => s + x.amount, 0);
-      const discretionary = totalIncome - totalExpense - (state.deductSavings ? totalSavings : 0);
-      return { totalIncome, totalExpense, totalSavings, discretionary };
+      const totalSpending = state.spending.reduce((s, x) => s + x.amount, 0);
+      const discretionaryBudget = totalIncome - totalExpense - (state.deductSavings ? totalSavings : 0);
+      const remaining = discretionaryBudget - totalSpending;
+      return { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining };
     }
 
     function renderHome() {
-      const { totalIncome, totalExpense, totalSavings, discretionary } = calcTotals();
+      const { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining } = calcTotals();
       const hero = document.getElementById('heroCard');
       const badge = document.getElementById('statusBadge');
 
-      if (discretionary < 0) {
+      if (remaining < 0) {
         hero.className = 'rounded-2xl p-5 text-white shadow-md transition-colors bg-rose-500';
-        badge.textContent = '赤字注意';
+        badge.textContent = '予算オーバー';
       } else {
         hero.className = 'rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500';
         badge.textContent = 'プラス';
       }
 
-      document.getElementById('discretionaryAmount').textContent = fmt(discretionary);
-      document.getElementById('weeklyAmount').textContent = fmt((discretionary / 30) * 7);
-      document.getElementById('dailyAmount').textContent = fmt(discretionary / 30);
+      document.getElementById('remainingAmount').textContent = fmt(remaining);
+      document.getElementById('usedDiscretionaryText').textContent = fmt(totalSpending);
+      document.getElementById('totalDiscretionaryText').textContent = fmt(discretionaryBudget);
+
+      const usedPct = discretionaryBudget > 0 ? Math.min(100, (totalSpending / discretionaryBudget) * 100) : (totalSpending > 0 ? 100 : 0);
+      document.getElementById('usedBar').style.width = usedPct + '%';
+
+      document.getElementById('weeklyAmount').textContent = fmt((remaining / 30) * 7);
+      document.getElementById('dailyAmount').textContent = fmt(remaining / 30);
 
       document.getElementById('sumIncome').textContent = fmt(totalIncome);
       document.getElementById('sumExpense').textContent = fmt(totalExpense);
       document.getElementById('sumSavings').textContent = fmt(totalSavings);
+      document.getElementById('sumSpending').textContent = fmt(totalSpending);
       document.getElementById('deductSavingsToggle').checked = state.deductSavings;
 
       const base = totalIncome > 0 ? totalIncome : 1;
       const expPct = Math.min(100, (totalExpense / base) * 100);
       const savPct = state.deductSavings ? Math.min(100 - expPct, (totalSavings / base) * 100) : 0;
-      const disPct = discretionary > 0 ? Math.max(0, 100 - expPct - savPct) : 0;
+      const spdPct = Math.min(100 - expPct - savPct, (totalSpending / base) * 100);
+      const remPct = remaining > 0 ? Math.max(0, 100 - expPct - savPct - spdPct) : 0;
 
       document.getElementById('barExpense').style.width = expPct + '%';
       document.getElementById('barSavings').style.width = savPct + '%';
-      document.getElementById('barDiscretionary').style.width = disPct + '%';
-      document.getElementById('discretionaryRate').textContent = totalIncome > 0 ? Math.round((discretionary / totalIncome) * 100) + '%' : '0%';
+      document.getElementById('barSpending').style.width = spdPct + '%';
+      document.getElementById('barRemaining').style.width = remPct + '%';
+      document.getElementById('discretionaryRate').textContent = totalIncome > 0 ? '残り ' + Math.round((remaining / totalIncome) * 100) + '%' : '0%';
     }
 
     function renderItemList() {
@@ -412,7 +489,7 @@
         <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between">
           <div class="min-w-0 pr-2" onclick="openModal('${item.id}')">
             <div class="flex items-center gap-1.5">
-              ${item.category ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.category}</span>` : ''}
+              ${item.category ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${currentInputType === 'spending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>` : ''}
               <span class="text-sm font-bold text-slate-800 truncate">${item.name}</span>
             </div>
             <div class="text-base font-extrabold text-slate-700 mt-0.5">${fmt(item.amount)}</div>
@@ -426,33 +503,38 @@
     }
 
     function renderChart() {
-      const { totalIncome, totalSavings, discretionary } = calcTotals();
-      const catTotals = {};
-      state.expense.forEach(e => {
-        catTotals[e.category || 'その他'] = (catTotals[e.category || 'その他'] || 0) + e.amount;
-      });
-
+      const { totalExpense, totalSavings, totalSpending, remaining } = calcTotals();
       const labels = [];
       const data = [];
       const colors = [];
-      const palette = ['#fb7185', '#f472b6', '#fb923c', '#facc15', '#a78bfa', '#94a3b8', '#cbd5e1'];
 
-      Object.entries(catTotals).forEach(([cat, val], idx) => {
-        if (val > 0) {
-          labels.push(cat);
-          data.push(val);
-          colors.push(palette[idx % palette.length]);
-        }
-      });
-
+      if (totalExpense > 0) {
+        labels.push('必須支出');
+        data.push(totalExpense);
+        colors.push('#fb7185');
+      }
       if (state.deductSavings && totalSavings > 0) {
         labels.push('先取り貯蓄');
         data.push(totalSavings);
         colors.push('#38bdf8');
       }
-      if (discretionary > 0) {
-        labels.push('裁量収入');
-        data.push(discretionary);
+
+      const spendingCats = {};
+      state.spending.forEach(s => {
+        spendingCats[s.category || 'その他'] = (spendingCats[s.category || 'その他'] || 0) + s.amount;
+      });
+      const spendPalette = ['#fbbf24', '#fb923c', '#f59e0b', '#fcd34d', '#fdba74', '#d97706'];
+      Object.entries(spendingCats).forEach(([cat, val], idx) => {
+        if (val > 0) {
+          labels.push('裁量:' + cat);
+          data.push(val);
+          colors.push(spendPalette[idx % spendPalette.length]);
+        }
+      });
+
+      if (remaining > 0) {
+        labels.push('残り（追加投資余力）');
+        data.push(remaining);
         colors.push('#10b981');
       }
 
@@ -491,16 +573,15 @@
       if (currentTab === 'analytics') renderChart();
     }
 
-    // Service Worker 登録
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
       });
     }
 
-    renderAll()
-      </script>
-    <script>
+    renderAll();
+  </script>
+  <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
