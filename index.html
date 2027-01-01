@@ -30,7 +30,7 @@
 
   <div class="max-w-md mx-auto min-h-screen relative">
 
-    <!-- ヘッダー（月切り替え付き） -->
+    <!-- ヘッダー（月切り替え・締め日期間付き） -->
     <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-2.5">
       <div class="flex items-center justify-between mb-2">
         <h1 id="headerTitle" class="text-base font-bold text-slate-800">裁量収入マネージャー</h1>
@@ -38,7 +38,10 @@
       </div>
       <div class="flex items-center justify-between bg-slate-100 rounded-xl p-1">
         <button onclick="changeMonth(-1)" class="w-9 h-8 flex items-center justify-center rounded-lg bg-white text-slate-600 font-bold shadow-sm active:bg-slate-50">◀</button>
-        <div id="currentMonthLabel" class="text-sm font-extrabold text-slate-800">2027年1月</div>
+        <div class="text-center">
+          <div id="currentMonthLabel" class="text-sm font-extrabold text-slate-800 leading-tight">2027年1月</div>
+          <div id="periodRangeLabel" class="text-[10px] font-medium text-slate-500"></div>
+        </div>
         <button onclick="changeMonth(1)" class="w-9 h-8 flex items-center justify-center rounded-lg bg-white text-slate-600 font-bold shadow-sm active:bg-slate-50">▶</button>
       </div>
     </header>
@@ -86,6 +89,24 @@
           <span>＋</span> 交際費・裁量支出を記録する
         </button>
 
+        <!-- 繰り越し＆ご褒美メモカード -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-slate-800">先月からの繰り越し</div>
+              <div id="carryOverHint" class="text-[11px] text-slate-500">浮いた分をこの月の予算にプラス</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="carryOverValue" class="text-sm font-extrabold text-emerald-600">¥0</span>
+              <button onclick="applyPrevMonthCarryOver()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-700 text-[11px] font-bold">先月分を反映</button>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100">
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">✨ 余剰の使い道・ご褒美メモ</label>
+            <input id="monthMemoInput" type="text" onchange="saveMonthMemo()" placeholder="例：余り1万円はNISA追加、3千円はスイーツご褒美！" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
         <!-- 手取り収入の配分バー -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <div class="flex justify-between items-center text-sm font-bold">
@@ -113,7 +134,7 @@
             <div id="sumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-            <div class="text-[11px] text-slate-500">必須支出</div>
+            <div class="text-[11px] text-slate-500">必須支出（月割含）</div>
             <div id="sumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
           </div>
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
@@ -149,6 +170,12 @@
           <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">貯蓄</button>
         </div>
 
+        <!-- ワンタップお気に入り（裁量支出タブのみ） -->
+        <div id="presetArea" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">⚡ ワンタップ入力（押して金額を入れるだけ）</div>
+          <div id="presetButtons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <!-- 説明テキスト -->
         <div id="inputHint" class="text-xs text-slate-500 px-1"></div>
 
@@ -177,6 +204,28 @@
 
       <!-- タブ4: 設定 -->
       <section id="tab-settings" class="hidden space-y-4">
+        <!-- 締め日（開始日）設定 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+          <h2 class="text-sm font-bold text-slate-800">集計の開始日（給料日など）</h2>
+          <p class="text-xs text-slate-500">「25日」に設定すると、毎月25日〜翌月24日で表示されます。</p>
+          <select id="startDaySelect" onchange="updateStartDay()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-bold focus:outline-none focus:border-emerald-500"></select>
+        </div>
+
+        <!-- バックアップ・復元 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800">バックアップ（機種変更・データ保護）</h2>
+          <button onclick="exportBackup()" class="w-full py-3 px-4 rounded-xl bg-emerald-50 active:bg-emerald-100 text-emerald-700 font-bold text-sm text-left flex justify-between items-center">
+            <span>データを書き出す（バックアップ保存）</span>
+            <span class="text-emerald-500">↓</span>
+          </button>
+          <label class="w-full py-3 px-4 rounded-xl bg-sky-50 active:bg-sky-100 text-sky-700 font-bold text-sm text-left flex justify-between items-center cursor-pointer">
+            <span>バックアップから復元する</span>
+            <span class="text-sky-500">↑</span>
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+
+        <!-- データ管理 -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <h2 class="text-sm font-bold text-slate-800">データ管理</h2>
           <button onclick="resetCurrentMonthSpending()" class="w-full py-3 px-4 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-700 font-bold text-sm text-left flex justify-between items-center">
@@ -196,7 +245,7 @@
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2 text-xs text-slate-500">
           <h2 class="text-sm font-bold text-slate-800">このアプリについて</h2>
           <p>入力した金額データはお使いのスマホ内（ブラウザ）にのみ保存され、外部サーバーには送信されません。</p>
-          <p>「隔月」「年1回」に設定した項目は、該当する月を開いたときだけ自動で計算に反映されます。</p>
+          <p>機種変更の前には「データを書き出す」でバックアップファイルを保存しておくと安心です。</p>
         </div>
       </section>
 
@@ -235,7 +284,7 @@
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">項目名</label>
-          <input id="inputName" type="text" placeholder="例：飲み会、水道代、年会費" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+          <input id="inputName" type="text" placeholder="例：飲み会、水道代、車検" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">金額（円）</label>
@@ -244,6 +293,13 @@
         <div id="categoryField" class="hidden">
           <label class="block text-xs font-bold text-slate-500 mb-1">カテゴリ</label>
           <select id="inputCategory" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+        <!-- お気に入り登録（裁量支出用） -->
+        <div id="savePresetField" class="hidden">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+            <input type="checkbox" id="inputSavePreset" class="w-4 h-4 accent-emerald-500 rounded" />
+            <span>ワンタップお気に入りにも登録する</span>
+          </label>
         </div>
         <!-- 頻度設定（収入・必須支出・貯蓄用） -->
         <div id="frequencyField" class="hidden space-y-3">
@@ -255,14 +311,26 @@
               <option value="yearly">年1回</option>
             </select>
           </div>
-          <div id="monthSelectField" class="hidden">
-            <label id="monthSelectLabel" class="block text-xs font-bold text-slate-500 mb-1">発生する月</label>
-            <select id="inputStartMonth" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
-              <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
-              <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
-              <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
-              <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
-            </select>
+          <div id="monthSelectField" class="hidden space-y-3">
+            <div>
+              <label id="monthSelectLabel" class="block text-xs font-bold text-slate-500 mb-1">発生する月</label>
+              <select id="inputStartMonth" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+            </div>
+            <!-- 月割り積立オプション -->
+            <div id="spreadField" class="bg-indigo-50 p-3 rounded-xl">
+              <label class="flex items-start gap-2 text-xs font-bold text-indigo-800 cursor-pointer">
+                <input type="checkbox" id="inputMonthlySpread" class="w-4 h-4 mt-0.5 accent-indigo-600 rounded" />
+                <span>
+                  毎月少しずつ積み立てる（月割り）
+                  <span class="block text-[10px] font-normal text-indigo-600 mt-0.5">ONにすると年1回は1/12、隔月は1/2ずつ毎月の予算に計上されます</span>
+                </span>
+              </label>
+            </div>
           </div>
         </div>
       </div>
@@ -272,35 +340,50 @@
 
   <script>
     const STORAGE_KEY = 'discretionary_income_pwa_v1';
-    const EXPENSE_CATEGORIES = ['住居', '光熱・水道', '通信', '食費', '日用品', '保険・税金', 'その他'];
+    const EXPENSE_CATEGORIES = ['住居', '光熱・水道', '通信', '食費', '日用品', '保険・税金', '特別費', 'その他'];
     const SPENDING_CATEGORIES = ['交際費', '外食・カフェ', '趣味・娯楽', '美容・衣服', '旅行・イベント', 'その他'];
+    const DEFAULT_PRESETS = [
+      { name: 'カフェ', category: '外食・カフェ' },
+      { name: '外食・ランチ', category: '外食・カフェ' },
+      { name: '飲み会・交際費', category: '交際費' },
+      { name: 'ドラッグストア', category: '美容・衣服' },
+      { name: '趣味・ご褒美', category: '趣味・娯楽' }
+    ];
 
     const now = new Date();
     let selectedYear = now.getFullYear();
-    let selectedMonth = now.getMonth() + 1; // 1-12
+    let selectedMonth = now.getMonth() + 1;
 
     function getMonthKey(y = selectedYear, m = selectedMonth) {
       return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function getPrevMonth(y = selectedYear, m = selectedMonth) {
+      return m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 };
     }
 
     function createDefaultData() {
       const mKey = getMonthKey();
       return {
         deductSavings: true,
+        startDay: 1,
+        presets: JSON.parse(JSON.stringify(DEFAULT_PRESETS)),
+        carryOverByMonth: {},
+        memoByMonth: {},
         income: [
-          { id: 'i1', name: '手取り給与', amount: 280000, freq: 'monthly', startMonth: 1 }
+          { id: 'i1', name: '手取り給与', amount: 280000, freq: 'monthly', startMonth: 1, monthlySpread: false }
         ],
         expense: [
-          { id: 'e1', name: '家賃・住居費', amount: 75000, category: '住居', freq: 'monthly', startMonth: 1 },
-          { id: 'e2', name: '電気・ガス', amount: 9000, category: '光熱・水道', freq: 'monthly', startMonth: 1 },
-          { id: 'e3', name: '水道代（偶数月）', amount: 6000, category: '光熱・水道', freq: 'bimonthly', startMonth: 2 },
-          { id: 'e4', name: 'スマホ・ネット', amount: 8000, category: '通信', freq: 'monthly', startMonth: 1 },
-          { id: 'e5', name: '食費（自炊・基本）', amount: 35000, category: '食費', freq: 'monthly', startMonth: 1 },
-          { id: 'e6', name: '日用品', amount: 8000, category: '日用品', freq: 'monthly', startMonth: 1 },
-          { id: 'e7', name: 'クレカ年会費・保険等', amount: 12000, category: '保険・税金', freq: 'yearly', startMonth: 4 }
+          { id: 'e1', name: '家賃・住居費', amount: 75000, category: '住居', freq: 'monthly', startMonth: 1, monthlySpread: false },
+          { id: 'e2', name: '電気・ガス', amount: 9000, category: '光熱・水道', freq: 'monthly', startMonth: 1, monthlySpread: false },
+          { id: 'e3', name: '水道代（偶数月）', amount: 6000, category: '光熱・水道', freq: 'bimonthly', startMonth: 2, monthlySpread: false },
+          { id: 'e4', name: 'スマホ・ネット', amount: 8000, category: '通信', freq: 'monthly', startMonth: 1, monthlySpread: false },
+          { id: 'e5', name: '食費（自炊・基本）', amount: 35000, category: '食費', freq: 'monthly', startMonth: 1, monthlySpread: false },
+          { id: 'e6', name: '日用品', amount: 8000, category: '日用品', freq: 'monthly', startMonth: 1, monthlySpread: false },
+          { id: 'e7', name: '特別費（車検・税金等）', amount: 120000, category: '特別費', freq: 'yearly', startMonth: 5, monthlySpread: true }
         ],
         savings: [
-          { id: 's1', name: '積立NISA・貯金', amount: 50000, freq: 'monthly', startMonth: 1 }
+          { id: 's1', name: '積立NISA・貯金', amount: 50000, freq: 'monthly', startMonth: 1, monthlySpread: false }
         ],
         spendingByMonth: {
           [mKey]: [
@@ -329,11 +412,16 @@
             }
             delete parsed.spending;
           }
+          if (!parsed.startDay) parsed.startDay = 1;
+          if (!Array.isArray(parsed.presets)) parsed.presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+          if (!parsed.carryOverByMonth) parsed.carryOverByMonth = {};
+          if (!parsed.memoByMonth) parsed.memoByMonth = {};
           ['income', 'expense', 'savings'].forEach(key => {
             if (!Array.isArray(parsed[key])) parsed[key] = [];
             parsed[key].forEach(item => {
               if (!item.freq) item.freq = 'monthly';
               if (!item.startMonth) item.startMonth = 1;
+              if (typeof item.monthlySpread !== 'boolean') item.monthlySpread = false;
             });
           });
           return parsed;
@@ -347,22 +435,41 @@
       renderAll();
     }
 
-    function isActiveInMonth(item, month = selectedMonth) {
+    function getEffectiveAmount(item, month = selectedMonth) {
       const freq = item.freq || 'monthly';
       const start = Number(item.startMonth || 1);
-      if (freq === 'monthly') return true;
-      if (freq === 'bimonthly') return (month % 2) === (start % 2);
-      if (freq === 'yearly') return month === start;
-      return true;
+      if (item.monthlySpread && freq === 'yearly') return Math.round(item.amount / 12);
+      if (item.monthlySpread && freq === 'bimonthly') return Math.round(item.amount / 2);
+      if (freq === 'monthly') return item.amount;
+      if (freq === 'bimonthly') return (month % 2) === (start % 2) ? item.amount : 0;
+      if (freq === 'yearly') return month === start ? item.amount : 0;
+      return item.amount;
+    }
+
+    function isActiveInMonth(item, month = selectedMonth) {
+      return getEffectiveAmount(item, month) > 0;
     }
 
     function getFreqBadge(item) {
       const freq = item.freq || 'monthly';
       const start = Number(item.startMonth || 1);
       if (freq === 'monthly') return '毎月';
+      if (item.monthlySpread) {
+        return freq === 'yearly' ? `月割積立(年${fmt(item.amount)})` : `月割積立(隔月${fmt(item.amount)})`;
+      }
       if (freq === 'bimonthly') return start % 2 === 0 ? '隔月(偶数月)' : '隔月(奇数月)';
       if (freq === 'yearly') return `年1回(${start}月)`;
       return '';
+    }
+
+    function getPeriodRangeText(y, m) {
+      const sd = Number(state.startDay || 1);
+      if (sd === 1) {
+        const lastDay = new Date(y, m, 0).getDate();
+        return `${m}/1 〜 ${m}/${lastDay}`;
+      }
+      const nextM = m === 12 ? 1 : m + 1;
+      return `${m}/${sd} 〜 ${nextM}/${sd - 1}`;
     }
 
     function changeMonth(delta) {
@@ -379,8 +486,8 @@
       renderAll();
     }
 
-    function getCurrentSpending() {
-      const key = getMonthKey();
+    function getCurrentSpending(y = selectedYear, m = selectedMonth) {
+      const key = getMonthKey(y, m);
       if (!state.spendingByMonth[key]) state.spendingByMonth[key] = [];
       return state.spendingByMonth[key];
     }
@@ -410,6 +517,7 @@
           ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
           : 'py-2 rounded-lg text-slate-500 transition';
       });
+      document.getElementById('presetArea').classList.toggle('hidden', type !== 'spending');
       renderItemList();
     }
 
@@ -417,6 +525,13 @@
       switchTab('input');
       switchInputType('spending');
       openModal();
+    }
+
+    function openModalWithPreset(name, category) {
+      openModal();
+      document.getElementById('inputName').value = name;
+      document.getElementById('inputCategory').value = category;
+      document.getElementById('inputAmount').focus();
     }
 
     function toggleSavingsDeduct() {
@@ -442,12 +557,15 @@
       const catField = document.getElementById('categoryField');
       const catSelect = document.getElementById('inputCategory');
       const freqField = document.getElementById('frequencyField');
+      const savePresetField = document.getElementById('savePresetField');
 
       const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
       const hasFreq = currentInputType !== 'spending';
 
       catField.classList.toggle('hidden', !hasCategory);
       freqField.classList.toggle('hidden', !hasFreq);
+      savePresetField.classList.toggle('hidden', currentInputType !== 'spending' || !!id);
+      document.getElementById('inputSavePreset').checked = false;
 
       if (hasCategory) {
         const cats = currentInputType === 'expense' ? EXPENSE_CATEGORIES : SPENDING_CATEGORIES;
@@ -465,13 +583,14 @@
         if (hasFreq) {
           document.getElementById('inputFreq').value = item.freq || 'monthly';
           document.getElementById('inputStartMonth').value = item.startMonth || selectedMonth;
+          document.getElementById('inputMonthlySpread').checked = !!item.monthlySpread;
           toggleMonthSelect();
         }
       } else {
         const placeholders = {
           spending: '例：飲み会、外食、趣味',
           income: '例：手取り給与、ボーナス',
-          expense: '例：家賃、水道代、年会費',
+          expense: '例：家賃、水道代、車検',
           savings: '例：積立NISA、貯金'
         };
         document.getElementById('modalTitle').textContent = '項目を追加';
@@ -481,6 +600,7 @@
         if (hasFreq) {
           document.getElementById('inputFreq').value = 'monthly';
           document.getElementById('inputStartMonth').value = selectedMonth;
+          document.getElementById('inputMonthlySpread').checked = false;
           toggleMonthSelect();
         }
       }
@@ -497,6 +617,8 @@
       const category = document.getElementById('inputCategory').value;
       const freq = document.getElementById('inputFreq').value;
       const startMonth = Number(document.getElementById('inputStartMonth').value);
+      const monthlySpread = document.getElementById('inputMonthlySpread').checked;
+      const savePreset = document.getElementById('inputSavePreset').checked;
 
       const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
       const hasFreq = currentInputType !== 'spending';
@@ -513,12 +635,18 @@
         item.name = name;
         item.amount = amount;
         if (hasCategory) item.category = category;
-        if (hasFreq) { item.freq = freq; item.startMonth = startMonth; }
+        if (hasFreq) { item.freq = freq; item.startMonth = startMonth; item.monthlySpread = freq !== 'monthly' && monthlySpread; }
       } else {
         const newItem = { id: Date.now().toString(), name, amount };
         if (hasCategory) newItem.category = category;
-        if (hasFreq) { newItem.freq = freq; newItem.startMonth = startMonth; }
+        if (hasFreq) { newItem.freq = freq; newItem.startMonth = startMonth; newItem.monthlySpread = freq !== 'monthly' && monthlySpread; }
         list.push(newItem);
+
+        if (currentInputType === 'spending' && savePreset) {
+          if (!state.presets.some(p => p.name === name)) {
+            state.presets.push({ name, category });
+          }
+        }
       }
       closeModal();
       saveState();
@@ -533,6 +661,61 @@
         state[currentInputType] = state[currentInputType].filter(x => x.id !== id);
       }
       saveState();
+    }
+
+    function applyPrevMonthCarryOver() {
+      const prev = getPrevMonth();
+      const prevTotals = calcTotalsFor(prev.y, prev.m);
+      const val = Math.max(0, Math.round(prevTotals.remaining));
+      if (confirm(`${prev.y}年${prev.m}月の余剰（${fmt(val)}）を、この月の繰り越し予算として反映しますか？`)) {
+        state.carryOverByMonth[getMonthKey()] = val;
+        saveState();
+      }
+    }
+
+    function saveMonthMemo() {
+      state.memoByMonth[getMonthKey()] = document.getElementById('monthMemoInput').value;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateStartDay() {
+      state.startDay = Number(document.getElementById('startDaySelect').value);
+      saveState();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sairyo-backup-${getMonthKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.income || !imported.expense) {
+            alert('正しいバックアップファイルではありません');
+            return;
+          }
+          if (confirm('現在のデータを上書きしてバックアップを復元しますか？')) {
+            state = imported;
+            saveState();
+            alert('データを復元しました！');
+            switchTab('home');
+          }
+        } catch (err) {
+          alert('ファイルの読み込みに失敗しました');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function resetCurrentMonthSpending() {
@@ -551,30 +734,36 @@
 
     function resetAllData() {
       if (!confirm('すべてのデータを削除して0円にしますか？')) return;
-      state = { deductSavings: true, income: [], expense: [], savings: [], spendingByMonth: {} };
+      state = {
+        deductSavings: true,
+        startDay: 1,
+        presets: JSON.parse(JSON.stringify(DEFAULT_PRESETS)),
+        carryOverByMonth: {},
+        memoByMonth: {},
+        income: [], expense: [], savings: [], spendingByMonth: {}
+      };
       saveState();
       switchTab('home');
     }
 
-    function calcTotals() {
-      const activeIncome = state.income.filter(x => isActiveInMonth(x));
-      const activeExpense = state.expense.filter(x => isActiveInMonth(x));
-      const activeSavings = state.savings.filter(x => isActiveInMonth(x));
-      const spending = getCurrentSpending();
-
-      const totalIncome = activeIncome.reduce((s, x) => s + x.amount, 0);
-      const totalExpense = activeExpense.reduce((s, x) => s + x.amount, 0);
-      const totalSavings = activeSavings.reduce((s, x) => s + x.amount, 0);
+    function calcTotalsFor(y = selectedYear, m = selectedMonth) {
+      const totalIncome = state.income.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
+      const totalExpense = state.expense.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
+      const totalSavings = state.savings.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
+      const spending = getCurrentSpending(y, m);
       const totalSpending = spending.reduce((s, x) => s + x.amount, 0);
+      const carryOver = Number(state.carryOverByMonth[getMonthKey(y, m)] || 0);
 
-      const discretionaryBudget = totalIncome - totalExpense - (state.deductSavings ? totalSavings : 0);
+      const discretionaryBudget = totalIncome + carryOver - totalExpense - (state.deductSavings ? totalSavings : 0);
       const remaining = discretionaryBudget - totalSpending;
-      return { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining, activeIncome, activeExpense, activeSavings };
+      return { totalIncome, totalExpense, totalSavings, totalSpending, carryOver, discretionaryBudget, remaining };
     }
 
     function renderHome() {
       document.getElementById('currentMonthLabel').textContent = `${selectedYear}年${selectedMonth}月`;
-      const { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining, activeIncome, activeExpense, activeSavings } = calcTotals();
+      document.getElementById('periodRangeLabel').textContent = getPeriodRangeText(selectedYear, selectedMonth);
+
+      const { totalIncome, totalExpense, totalSavings, totalSpending, carryOver, discretionaryBudget, remaining } = calcTotalsFor();
       const hero = document.getElementById('heroCard');
       const badge = document.getElementById('statusBadge');
 
@@ -596,11 +785,15 @@
       const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
       document.getElementById('weeklyAmount').textContent = fmt((remaining / daysInMonth) * 7);
 
-      // 隔月・年1イベントバナー
+      // 繰り越し＆メモ
+      document.getElementById('carryOverValue').textContent = '+' + fmt(carryOver);
+      document.getElementById('monthMemoInput').value = state.memoByMonth[getMonthKey()] || '';
+
+      // 隔月・年1イベントバナー（月割りではない通常発生分）
       const specials = [
-        ...activeIncome.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '+' })),
-        ...activeExpense.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '-' })),
-        ...activeSavings.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '貯' }))
+        ...state.income.filter(x => x.freq !== 'monthly' && !x.monthlySpread && isActiveInMonth(x)).map(x => ({ ...x, sign: '+' })),
+        ...state.expense.filter(x => x.freq !== 'monthly' && !x.monthlySpread && isActiveInMonth(x)).map(x => ({ ...x, sign: '-' })),
+        ...state.savings.filter(x => x.freq !== 'monthly' && !x.monthlySpread && isActiveInMonth(x)).map(x => ({ ...x, sign: '貯' }))
       ];
       const banner = document.getElementById('specialItemsBanner');
       if (specials.length > 0) {
@@ -621,7 +814,7 @@
       document.getElementById('sumSpending').textContent = fmt(totalSpending);
       document.getElementById('deductSavingsToggle').checked = state.deductSavings;
 
-      const base = totalIncome > 0 ? totalIncome : 1;
+      const base = (totalIncome + carryOver) > 0 ? (totalIncome + carryOver) : 1;
       const expPct = Math.min(100, (totalExpense / base) * 100);
       const savPct = state.deductSavings ? Math.min(100 - expPct, (totalSavings / base) * 100) : 0;
       const spdPct = Math.min(100 - expPct - savPct, (totalSpending / base) * 100);
@@ -631,14 +824,24 @@
       document.getElementById('barSavings').style.width = savPct + '%';
       document.getElementById('barSpending').style.width = spdPct + '%';
       document.getElementById('barRemaining').style.width = remPct + '%';
-      document.getElementById('discretionaryRate').textContent = totalIncome > 0 ? '残り ' + Math.round((remaining / totalIncome) * 100) + '%' : '0%';
+      document.getElementById('discretionaryRate').textContent = (totalIncome + carryOver) > 0 ? '残り ' + Math.round((remaining / (totalIncome + carryOver)) * 100) + '%' : '0%';
+    }
+
+    function renderPresets() {
+      const box = document.getElementById('presetButtons');
+      box.innerHTML = state.presets.map(p => `
+        <button onclick="openModalWithPreset('${p.name.replace(/'/g, "\\'")}', '${p.category}')" class="px-3 py-1.5 rounded-full bg-amber-50 active:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold">
+          ＋ ${p.name}
+        </button>
+      `).join('');
     }
 
     function renderItemList() {
+      renderPresets();
       const hints = {
         spending: `${selectedYear}年${selectedMonth}月の交際費・外食・趣味などを記録します。`,
         income: '毎月・隔月・年1回（ボーナス等）の収入を設定します。',
-        expense: '家賃や水道代（隔月）、年会費（年1回）などの必須支出を設定します。',
+        expense: '家賃や水道代（隔月）、車検・税金（年1回・月割り積立可）を設定します。',
         savings: '積立NISAや先取り貯金を設定します。'
       };
       document.getElementById('inputHint').textContent = hints[currentInputType];
@@ -652,7 +855,8 @@
       }
 
       list.innerHTML = items.map(item => {
-        const active = currentInputType === 'spending' ? true : isActiveInMonth(item);
+        const effAmt = currentInputType === 'spending' ? item.amount : getEffectiveAmount(item);
+        const active = effAmt > 0;
         const opacityClass = active ? '' : 'opacity-45';
         const freqBadge = currentInputType !== 'spending'
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.freq === 'monthly' ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-600'}">${getFreqBadge(item)}</span>`
@@ -661,6 +865,9 @@
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${currentInputType === 'spending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>`
           : '';
         const inactiveLabel = !active ? `<span class="text-[10px] text-slate-400 ml-1">(${selectedMonth}月は対象外)</span>` : '';
+        const displayAmount = item.monthlySpread && currentInputType !== 'spending'
+          ? `${fmt(effAmt)}<span class="text-xs font-normal text-slate-400"> /月</span>`
+          : fmt(item.amount);
 
         return `
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between ${opacityClass}">
@@ -669,7 +876,7 @@
                 ${catBadge}${freqBadge}${inactiveLabel}
               </div>
               <div class="text-sm font-bold text-slate-800 truncate">${item.name}</div>
-              <div class="text-base font-extrabold text-slate-700 mt-0.5">${fmt(item.amount)}</div>
+              <div class="text-base font-extrabold text-slate-700 mt-0.5">${displayAmount}</div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button onclick="openModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">編集</button>
@@ -680,8 +887,21 @@
       }).join('');
     }
 
+    function renderSettings() {
+      const sel = document.getElementById('startDaySelect');
+      if (sel.options.length === 0) {
+        for (let d = 1; d <= 28; d++) {
+          const opt = document.createElement('option');
+          opt.value = d;
+          opt.textContent = d === 1 ? '毎月 1日始まり（カレンダー通り）' : `毎月 ${d}日始まり`;
+          sel.appendChild(opt);
+        }
+      }
+      sel.value = state.startDay || 1;
+    }
+
     function renderChart() {
-      const { totalExpense, totalSavings, remaining } = calcTotals();
+      const { totalExpense, totalSavings, remaining } = calcTotalsFor();
       const spending = getCurrentSpending();
       const labels = [];
       const data = [];
@@ -749,6 +969,7 @@
     function renderAll() {
       renderHome();
       renderItemList();
+      renderSettings();
       if (currentTab === 'analytics') renderChart();
     }
 
