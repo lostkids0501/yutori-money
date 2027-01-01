@@ -204,20 +204,86 @@
         </button>
       </section>
 
-      <!-- タブ3: 分析 -->
+      <!-- タブ3: 分析（月別バランス / 年間まとめ） -->
       <section id="tab-analytics" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-bold text-slate-800">この月の収支バランス</h2>
-            <button onclick="openShareModal()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-white">📤 シェア</button>
+        <!-- 分析サブタブ -->
+        <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
+          <button onclick="switchAnalyticsMode('month')" id="an-tab-month" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">月別バランス</button>
+          <button onclick="switchAnalyticsMode('year')" id="an-tab-year" class="py-2 rounded-lg text-slate-500 transition">年間まとめ</button>
+        </div>
+
+        <!-- 月別バランス表示 -->
+        <div id="analytics-month-view" class="space-y-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-800">この月の収支バランス</h2>
+              <button onclick="openShareModal()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-white">📤 シェア</button>
+            </div>
+            <div class="relative h-64 flex items-center justify-center">
+              <canvas id="budgetChart"></canvas>
+            </div>
           </div>
-          <div class="relative h-64 flex items-center justify-center">
-            <canvas id="budgetChart"></canvas>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <h2 class="text-sm font-bold text-slate-800">カテゴリ別詳細</h2>
+            <div id="analyticsBreakdown" class="space-y-2 text-sm"></div>
           </div>
         </div>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
-          <h2 class="text-sm font-bold text-slate-800">カテゴリ別詳細</h2>
-          <div id="analyticsBreakdown" class="space-y-2 text-sm"></div>
+
+        <!-- 年間まとめ表示 -->
+        <div id="analytics-year-view" class="hidden space-y-4">
+          <!-- 年切り替えバー -->
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between">
+            <button onclick="changeYear(-1)" class="px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-xs font-bold text-slate-600">◀ 前年</button>
+            <div id="annualYearTitle" class="text-sm font-extrabold text-slate-800">2027年の年間まとめ</div>
+            <button onclick="changeYear(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-xs font-bold text-slate-600">翌年 ▶</button>
+          </div>
+
+          <!-- 年間サマリー数値 -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+              <div class="text-[11px] text-slate-500">年間 手取り収入</div>
+              <div id="yearSumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+              <div class="text-[11px] text-slate-500">年間 必須支出</div>
+              <div id="yearSumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+              <div class="text-[11px] text-slate-500">年間 先取り貯蓄</div>
+              <div id="yearSumSavings" class="text-base font-bold text-sky-500 mt-0.5">¥0</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+              <div class="text-[11px] text-slate-500">年間 裁量支出</div>
+              <div id="yearSumSpending" class="text-base font-bold text-amber-500 mt-0.5">¥0</div>
+            </div>
+          </div>
+
+          <!-- 年間ゆとり合計カード -->
+          <div id="yearRemainingCard" class="rounded-2xl p-4 bg-emerald-50 border border-emerald-100 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-emerald-800">年間の残り（ゆとり合計）</div>
+              <div class="text-[10px] text-emerald-600">12ヶ月分の余剰・追加投資余力の累計</div>
+            </div>
+            <div id="yearSumRemaining" class="text-xl font-extrabold text-emerald-700">¥0</div>
+          </div>
+
+          <!-- 12ヶ月推移グラフ -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <h2 class="text-sm font-bold text-slate-800 mb-1">毎月の収支・ゆとり推移</h2>
+            <p class="text-[11px] text-slate-400 mb-3">棒をタップすると金額の詳細が見られます</p>
+            <div class="relative h-72">
+              <canvas id="annualChart"></canvas>
+            </div>
+          </div>
+
+          <!-- 月別一覧（タップでその月へ移動） -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800">月別の内訳一覧</h2>
+              <span class="text-[10px] text-slate-400">タップでその月を開く</span>
+            </div>
+            <div id="annualMonthlyList" class="divide-y divide-slate-100 text-xs"></div>
+          </div>
         </div>
       </section>
 
@@ -460,8 +526,10 @@
     let state = loadState();
     let currentTab = 'home';
     let currentInputType = 'spending';
+    let currentAnalyticsMode = 'month';
     let editingId = null;
     let chartInstance = null;
+    let annualChartInstance = null;
 
     function loadState() {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -542,10 +610,22 @@
       renderAll();
     }
 
+    function changeYear(delta) {
+      selectedYear += delta;
+      renderAll();
+    }
+
     function jumpToCurrentMonth() {
       const d = new Date();
       selectedYear = d.getFullYear();
       selectedMonth = d.getMonth() + 1;
+      renderAll();
+    }
+
+    function jumpToMonth(y, m) {
+      selectedYear = y;
+      selectedMonth = m;
+      switchTab('home');
       renderAll();
     }
 
@@ -555,8 +635,15 @@
       return state.spendingByMonth[key];
     }
 
+    function getSpendingReadOnly(y = selectedYear, m = selectedMonth) {
+      return state.spendingByMonth[getMonthKey(y, m)] || [];
+    }
+
     function fmt(num) {
-      return '¥' + Math.round(num).toLocaleString('ja-JP');
+      const rounded = Math.round(num);
+      return rounded < 0
+        ? '-¥' + Math.abs(rounded).toLocaleString('ja-JP')
+        : '¥' + rounded.toLocaleString('ja-JP');
     }
 
     function switchTab(tab) {
@@ -570,7 +657,29 @@
       const titles = { home: APP_NAME, input: '収支の入力', analytics: '収支分析', settings: '設定' };
       document.getElementById('headerTitle').textContent = titles[tab];
       document.getElementById('headerSubtitle').classList.toggle('hidden', tab !== 'home');
-      if (tab === 'analytics') renderChart();
+      if (tab === 'analytics') renderAnalytics();
+    }
+
+    function switchAnalyticsMode(mode) {
+      currentAnalyticsMode = mode;
+      document.getElementById('an-tab-month').className = mode === 'month'
+        ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
+        : 'py-2 rounded-lg text-slate-500 transition';
+      document.getElementById('an-tab-year').className = mode === 'year'
+        ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
+        : 'py-2 rounded-lg text-slate-500 transition';
+
+      document.getElementById('analytics-month-view').classList.toggle('hidden', mode !== 'month');
+      document.getElementById('analytics-year-view').classList.toggle('hidden', mode !== 'year');
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      if (currentAnalyticsMode === 'month') {
+        renderChart();
+      } else {
+        renderAnnualSummary();
+      }
     }
 
     function switchInputType(type) {
@@ -816,14 +925,12 @@
       const ctx = canvas.getContext('2d');
       const { expPct, savPct, spdPct, remPct, budgetRemPct, isOver } = getShareRatios();
 
-      // 背景グラデーション
       const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
       grad.addColorStop(0, isOver ? '#fff1f2' : '#ecfdf5');
       grad.addColorStop(1, '#f8fafc');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1080, 1080);
 
-      // 白いメインカード
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
       ctx.shadowBlur = 40;
@@ -833,12 +940,10 @@
       ctx.fill();
       ctx.restore();
 
-      // ヘッダーラベル
       ctx.fillStyle = '#64748b';
       ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
       ctx.fillText(`${selectedYear}年${selectedMonth}月 の家計バランス`, 132, 168);
 
-      // ステータスバッジ
       drawRoundRect(ctx, 750, 126, 200, 56, 28);
       ctx.fillStyle = isOver ? '#ffe4e6' : '#d1fae5';
       ctx.fill();
@@ -848,7 +953,6 @@
       ctx.fillText(isOver ? '予算オーバー' : 'ゆとりキープ', 850, 164);
       ctx.textAlign = 'left';
 
-      // メインヒーロー枠（裁量予算の残り%）
       drawRoundRect(ctx, 132, 224, 816, 260, 36);
       ctx.fillStyle = isOver ? '#f43f5e' : '#10b981';
       ctx.fill();
@@ -865,7 +969,6 @@
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.fillText(isOver ? '来月またリセットして頑張ろう！' : 'このまま余れば追加投資・ご褒美へ✨', 468, 418);
 
-      // 全体の配分バー
       ctx.fillStyle = '#334155';
       ctx.font = 'bold 30px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
       ctx.fillText('手取り収入の配分（金額非表示）', 132, 558);
@@ -894,7 +997,6 @@
       });
       ctx.restore();
 
-      // 4つの割合ボックス
       const items = [
         { label: '必須支出', pct: expPct, color: '#fb7185' },
         { label: '先取り貯蓄', pct: savPct, color: '#38bdf8' },
@@ -928,7 +1030,6 @@
         ctx.textAlign = 'left';
       });
 
-      // フッター（アプリ名＆キャッチコピー統一）
       ctx.fillStyle = '#10b981';
       ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif';
       ctx.fillText(APP_NAME, 132, 938);
@@ -1052,7 +1153,7 @@
       const totalIncome = state.income.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
       const totalExpense = state.expense.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
       const totalSavings = state.savings.reduce((s, x) => s + getEffectiveAmount(x, m), 0);
-      const spending = getCurrentSpending(y, m);
+      const spending = getSpendingReadOnly(y, m);
       const totalSpending = spending.reduce((s, x) => s + x.amount, 0);
       const carryOver = Number(state.carryOverByMonth[getMonthKey(y, m)] || 0);
 
@@ -1203,7 +1304,7 @@
 
     function renderChart() {
       const { totalExpense, totalSavings, remaining } = calcTotalsFor();
-      const spending = getCurrentSpending();
+      const spending = getSpendingReadOnly();
       const labels = [];
       const data = [];
       const colors = [];
@@ -1267,11 +1368,134 @@
       `).join('');
     }
 
+    function renderAnnualSummary() {
+      document.getElementById('annualYearTitle').textContent = `${selectedYear}年の年間まとめ`;
+
+      const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const monthlyData = months.map(m => ({ m, ...calcTotalsFor(selectedYear, m) }));
+
+      const yearIncome = monthlyData.reduce((s, d) => s + d.totalIncome, 0);
+      const yearExpense = monthlyData.reduce((s, d) => s + d.totalExpense, 0);
+      const yearSavings = monthlyData.reduce((s, d) => s + d.totalSavings, 0);
+      const yearSpending = monthlyData.reduce((s, d) => s + d.totalSpending, 0);
+      const yearRemaining = monthlyData.reduce((s, d) => s + d.remaining, 0);
+
+      document.getElementById('yearSumIncome').textContent = fmt(yearIncome);
+      document.getElementById('yearSumExpense').textContent = fmt(yearExpense);
+      document.getElementById('yearSumSavings').textContent = fmt(yearSavings);
+      document.getElementById('yearSumSpending').textContent = fmt(yearSpending);
+      document.getElementById('yearSumRemaining').textContent = fmt(yearRemaining);
+
+      const remCard = document.getElementById('yearRemainingCard');
+      if (yearRemaining < 0) {
+        remCard.className = 'rounded-2xl p-4 bg-rose-50 border border-rose-100 flex items-center justify-between';
+        document.getElementById('yearSumRemaining').className = 'text-xl font-extrabold text-rose-600';
+      } else {
+        remCard.className = 'rounded-2xl p-4 bg-emerald-50 border border-emerald-100 flex items-center justify-between';
+        document.getElementById('yearSumRemaining').className = 'text-xl font-extrabold text-emerald-700';
+      }
+
+      const labels = months.map(m => `${m}月`);
+      const datasets = [
+        {
+          label: '必須支出',
+          data: monthlyData.map(d => d.totalExpense),
+          backgroundColor: '#fb7185',
+          borderRadius: 3
+        }
+      ];
+
+      if (state.deductSavings) {
+        datasets.push({
+          label: '先取り貯蓄',
+          data: monthlyData.map(d => d.totalSavings),
+          backgroundColor: '#38bdf8',
+          borderRadius: 3
+        });
+      }
+
+      datasets.push(
+        {
+          label: '裁量支出',
+          data: monthlyData.map(d => d.totalSpending),
+          backgroundColor: '#fbbf24',
+          borderRadius: 3
+        },
+        {
+          label: '残り（ゆとり）',
+          data: monthlyData.map(d => Math.max(0, d.remaining)),
+          backgroundColor: '#10b981',
+          borderRadius: 3
+        }
+      );
+
+      const hasDeficit = monthlyData.some(d => d.remaining < 0);
+      if (hasDeficit) {
+        datasets.push({
+          label: '予算オーバー',
+          data: monthlyData.map(d => (d.remaining < 0 ? d.remaining : 0)),
+          backgroundColor: '#e11d48',
+          borderRadius: 3
+        });
+      }
+
+      const ctx = document.getElementById('annualChart').getContext('2d');
+      if (annualChartInstance) annualChartInstance.destroy();
+      annualChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: {
+              stacked: true,
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { size: 10 },
+                callback: (val) => (val === 0 ? '0' : (val / 10000) + '万')
+              }
+            }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`
+              }
+            }
+          }
+        }
+      });
+
+      const listEl = document.getElementById('annualMonthlyList');
+      listEl.innerHTML = monthlyData.map(d => {
+        const isCurrent = d.m === selectedMonth;
+        const remColor = d.remaining < 0 ? 'text-rose-500' : 'text-emerald-600';
+        return `
+          <div onclick="jumpToMonth(${selectedYear}, ${d.m})" class="py-2.5 flex items-center justify-between cursor-pointer active:bg-slate-50 ${isCurrent ? 'bg-emerald-50/50 -mx-2 px-2 rounded-lg' : ''}">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-slate-700 w-8">${d.m}月</span>
+              <div class="text-[11px] text-slate-500">
+                <div>収入 ${fmt(d.totalIncome)}</div>
+                <div>裁量支出 ${fmt(d.totalSpending)}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">残り（ゆとり）</div>
+              <div class="font-extrabold ${remColor}">${fmt(d.remaining)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderAll() {
       renderHome();
       renderItemList();
       renderSettings();
-      if (currentTab === 'analytics') renderChart();
+      if (currentTab === 'analytics') renderAnalytics();
     }
 
     if ('serviceWorker' in navigator) {
