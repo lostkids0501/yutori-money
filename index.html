@@ -30,10 +30,17 @@
 
   <div class="max-w-md mx-auto min-h-screen relative">
 
-    <!-- ヘッダー -->
-    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-100 px-4 py-3 flex items-center justify-between">
-      <h1 id="headerTitle" class="text-lg font-bold text-slate-800">裁量収入マネージャー</h1>
-      <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600">月次管理</span>
+    <!-- ヘッダー（月切り替え付き） -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-100 px-4 py-2.5">
+      <div class="flex items-center justify-between mb-2">
+        <h1 id="headerTitle" class="text-base font-bold text-slate-800">裁量収入マネージャー</h1>
+        <button onclick="jumpToCurrentMonth()" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 active:bg-emerald-100">今月に戻る</button>
+      </div>
+      <div class="flex items-center justify-between bg-slate-100 rounded-xl p-1">
+        <button onclick="changeMonth(-1)" class="w-9 h-8 flex items-center justify-center rounded-lg bg-white text-slate-600 font-bold shadow-sm active:bg-slate-50">◀</button>
+        <div id="currentMonthLabel" class="text-sm font-extrabold text-slate-800">2027年1月</div>
+        <button onclick="changeMonth(1)" class="w-9 h-8 flex items-center justify-center rounded-lg bg-white text-slate-600 font-bold shadow-sm active:bg-slate-50">▶</button>
+      </div>
     </header>
 
     <!-- メインコンテンツ -->
@@ -44,8 +51,8 @@
         <!-- メインカード（残り使えるお金） -->
         <div id="heroCard" class="rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500">
           <div class="flex items-center justify-between opacity-90 text-xs font-medium mb-1">
-            <span>今月あと使えるお金（追加投資の余力）</span>
-            <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">余裕あり</span>
+            <span>この月あと使えるお金（追加投資の余力）</span>
+            <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">プラス</span>
           </div>
           <div id="remainingAmount" class="text-4xl font-extrabold tracking-tight my-2">¥0</div>
 
@@ -60,16 +67,18 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/20">
-            <div>
-              <div class="text-xs opacity-80">1週間あたり目安</div>
-              <div id="weeklyAmount" class="text-lg font-bold">¥0</div>
-            </div>
-            <div>
-              <div class="text-xs opacity-80">1日あたり目安</div>
-              <div id="dailyAmount" class="text-lg font-bold">¥0</div>
-            </div>
+          <div class="flex items-center justify-between mt-4 pt-3 border-t border-white/20">
+            <span class="text-xs opacity-85">1週間あたりの目安</span>
+            <span id="weeklyAmount" class="text-lg font-bold">¥0</span>
           </div>
+        </div>
+
+        <!-- 今月の隔月・年1イベントお知らせ -->
+        <div id="specialItemsBanner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 space-y-1.5">
+          <div class="text-xs font-bold text-indigo-700 flex items-center gap-1">
+            <span>📅</span> この月に発生する隔月・年1項目
+          </div>
+          <div id="specialItemsList" class="text-xs text-indigo-900 space-y-1"></div>
         </div>
 
         <!-- クイック追加ボタン -->
@@ -132,13 +141,16 @@
 
       <!-- タブ2: 入力 -->
       <section id="tab-input" class="hidden space-y-4">
-        <!-- サブタブ切り替え（4つ） -->
+        <!-- サブタブ切り替え -->
         <div class="grid grid-cols-4 bg-slate-200/70 p-1 rounded-xl text-[11px] font-bold">
           <button onclick="switchInputType('spending')" id="subtab-spending" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">裁量支出</button>
           <button onclick="switchInputType('income')" id="subtab-income" class="py-2 rounded-lg text-slate-500 transition">収入</button>
           <button onclick="switchInputType('expense')" id="subtab-expense" class="py-2 rounded-lg text-slate-500 transition">必須支出</button>
           <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">貯蓄</button>
         </div>
+
+        <!-- 説明テキスト -->
+        <div id="inputHint" class="text-xs text-slate-500 px-1"></div>
 
         <!-- リスト表示 -->
         <div id="itemList" class="space-y-2.5"></div>
@@ -147,19 +159,12 @@
         <button onclick="openModal()" class="w-full py-3.5 rounded-2xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
           <span class="text-lg leading-none">＋</span> 項目を追加する
         </button>
-
-        <!-- 裁量支出タブのみ表示する月次リセット -->
-        <div id="resetSpendingArea" class="pt-2">
-          <button onclick="resetSpendingOnly()" class="w-full py-2.5 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-600 font-bold text-xs">
-            今月の裁量支出だけリセット（翌月用）
-          </button>
-        </div>
       </section>
 
       <!-- タブ3: 分析 -->
       <section id="tab-analytics" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-          <h2 class="text-sm font-bold text-slate-800 mb-3">全体の収支バランス</h2>
+          <h2 class="text-sm font-bold text-slate-800 mb-3">この月の収支バランス</h2>
           <div class="relative h-64 flex items-center justify-center">
             <canvas id="budgetChart"></canvas>
           </div>
@@ -174,8 +179,8 @@
       <section id="tab-settings" class="hidden space-y-4">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <h2 class="text-sm font-bold text-slate-800">データ管理</h2>
-          <button onclick="resetSpendingOnly()" class="w-full py-3 px-4 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-700 font-bold text-sm text-left flex justify-between items-center">
-            <span>裁量支出（交際費等）だけリセット</span>
+          <button onclick="resetCurrentMonthSpending()" class="w-full py-3 px-4 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-700 font-bold text-sm text-left flex justify-between items-center">
+            <span>表示中の月の裁量支出だけ削除</span>
             <span class="text-amber-400">→</span>
           </button>
           <button onclick="loadSampleData()" class="w-full py-3 px-4 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm text-left flex justify-between items-center">
@@ -191,7 +196,7 @@
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2 text-xs text-slate-500">
           <h2 class="text-sm font-bold text-slate-800">このアプリについて</h2>
           <p>入力した金額データはお使いのスマホ内（ブラウザ）にのみ保存され、外部サーバーには送信されません。</p>
-          <p>スマホの「ホーム画面に追加」を使うと、通常のアプリのように全画面で快適に利用できます。</p>
+          <p>「隔月」「年1回」に設定した項目は、該当する月を開いたときだけ自動で計算に反映されます。</p>
         </div>
       </section>
 
@@ -222,7 +227,7 @@
 
   <!-- 追加・編集ボトムシートモーダル -->
   <div id="itemModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-end justify-center">
-    <div class="modal-sheet bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4">
+    <div class="modal-sheet bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <h3 id="modalTitle" class="text-base font-bold text-slate-800">項目を追加</h3>
         <button onclick="closeModal()" class="text-slate-400 p-1 text-xl leading-none">✕</button>
@@ -230,7 +235,7 @@
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">項目名</label>
-          <input id="inputName" type="text" placeholder="例：飲み会、カフェ、趣味" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+          <input id="inputName" type="text" placeholder="例：飲み会、水道代、年会費" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">金額（円）</label>
@@ -240,6 +245,26 @@
           <label class="block text-xs font-bold text-slate-500 mb-1">カテゴリ</label>
           <select id="inputCategory" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500"></select>
         </div>
+        <!-- 頻度設定（収入・必須支出・貯蓄用） -->
+        <div id="frequencyField" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">発生頻度</label>
+            <select id="inputFreq" onchange="toggleMonthSelect()" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+              <option value="monthly">毎月</option>
+              <option value="bimonthly">隔月（2ヶ月ごと）</option>
+              <option value="yearly">年1回</option>
+            </select>
+          </div>
+          <div id="monthSelectField" class="hidden">
+            <label id="monthSelectLabel" class="block text-xs font-bold text-slate-500 mb-1">発生する月</label>
+            <select id="inputStartMonth" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500">
+              <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+              <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+              <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+              <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+            </select>
+          </div>
+        </div>
       </div>
       <button onclick="saveItem()" class="w-full py-3.5 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm">保存する</button>
     </div>
@@ -247,29 +272,44 @@
 
   <script>
     const STORAGE_KEY = 'discretionary_income_pwa_v1';
-    const EXPENSE_CATEGORIES = ['住居', '光熱', '通信', '食費', '日用品', '保険', 'その他'];
+    const EXPENSE_CATEGORIES = ['住居', '光熱・水道', '通信', '食費', '日用品', '保険・税金', 'その他'];
     const SPENDING_CATEGORIES = ['交際費', '外食・カフェ', '趣味・娯楽', '美容・衣服', '旅行・イベント', 'その他'];
 
-    const DEFAULT_DATA = {
-      deductSavings: true,
-      income: [
-        { id: 'i1', name: '手取り給与', amount: 280000 }
-      ],
-      expense: [
-        { id: 'e1', name: '家賃', amount: 75000, category: '住居' },
-        { id: 'e2', name: '水道・光熱費', amount: 12000, category: '光熱' },
-        { id: 'e3', name: 'スマホ・ネット', amount: 8000, category: '通信' },
-        { id: 'e4', name: '食費（自炊・基本）', amount: 35000, category: '食費' },
-        { id: 'e5', name: '日用品', amount: 8000, category: '日用品' }
-      ],
-      savings: [
-        { id: 's1', name: '積立NISA・貯金', amount: 50000 }
-      ],
-      spending: [
-        { id: 'sp1', name: '友人との食事', amount: 6000, category: '交際費' },
-        { id: 'sp2', name: 'カフェ・コーヒー豆', amount: 3000, category: '外食・カフェ' }
-      ]
-    };
+    const now = new Date();
+    let selectedYear = now.getFullYear();
+    let selectedMonth = now.getMonth() + 1; // 1-12
+
+    function getMonthKey(y = selectedYear, m = selectedMonth) {
+      return `${y}-${String(m).padStart(2, '0')}`;
+    }
+
+    function createDefaultData() {
+      const mKey = getMonthKey();
+      return {
+        deductSavings: true,
+        income: [
+          { id: 'i1', name: '手取り給与', amount: 280000, freq: 'monthly', startMonth: 1 }
+        ],
+        expense: [
+          { id: 'e1', name: '家賃・住居費', amount: 75000, category: '住居', freq: 'monthly', startMonth: 1 },
+          { id: 'e2', name: '電気・ガス', amount: 9000, category: '光熱・水道', freq: 'monthly', startMonth: 1 },
+          { id: 'e3', name: '水道代（偶数月）', amount: 6000, category: '光熱・水道', freq: 'bimonthly', startMonth: 2 },
+          { id: 'e4', name: 'スマホ・ネット', amount: 8000, category: '通信', freq: 'monthly', startMonth: 1 },
+          { id: 'e5', name: '食費（自炊・基本）', amount: 35000, category: '食費', freq: 'monthly', startMonth: 1 },
+          { id: 'e6', name: '日用品', amount: 8000, category: '日用品', freq: 'monthly', startMonth: 1 },
+          { id: 'e7', name: 'クレカ年会費・保険等', amount: 12000, category: '保険・税金', freq: 'yearly', startMonth: 4 }
+        ],
+        savings: [
+          { id: 's1', name: '積立NISA・貯金', amount: 50000, freq: 'monthly', startMonth: 1 }
+        ],
+        spendingByMonth: {
+          [mKey]: [
+            { id: 'sp1', name: '友人との食事', amount: 6000, category: '交際費' },
+            { id: 'sp2', name: 'カフェ・コーヒー豆', amount: 3000, category: '外食・カフェ' }
+          ]
+        }
+      };
+    }
 
     let state = loadState();
     let currentTab = 'home';
@@ -282,16 +322,67 @@
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          if (!Array.isArray(parsed.spending)) parsed.spending = [];
+          if (!parsed.spendingByMonth) {
+            parsed.spendingByMonth = {};
+            if (Array.isArray(parsed.spending) && parsed.spending.length > 0) {
+              parsed.spendingByMonth[getMonthKey()] = parsed.spending;
+            }
+            delete parsed.spending;
+          }
+          ['income', 'expense', 'savings'].forEach(key => {
+            if (!Array.isArray(parsed[key])) parsed[key] = [];
+            parsed[key].forEach(item => {
+              if (!item.freq) item.freq = 'monthly';
+              if (!item.startMonth) item.startMonth = 1;
+            });
+          });
           return parsed;
         } catch (e) {}
       }
-      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      return createDefaultData();
     }
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
+    }
+
+    function isActiveInMonth(item, month = selectedMonth) {
+      const freq = item.freq || 'monthly';
+      const start = Number(item.startMonth || 1);
+      if (freq === 'monthly') return true;
+      if (freq === 'bimonthly') return (month % 2) === (start % 2);
+      if (freq === 'yearly') return month === start;
+      return true;
+    }
+
+    function getFreqBadge(item) {
+      const freq = item.freq || 'monthly';
+      const start = Number(item.startMonth || 1);
+      if (freq === 'monthly') return '毎月';
+      if (freq === 'bimonthly') return start % 2 === 0 ? '隔月(偶数月)' : '隔月(奇数月)';
+      if (freq === 'yearly') return `年1回(${start}月)`;
+      return '';
+    }
+
+    function changeMonth(delta) {
+      selectedMonth += delta;
+      if (selectedMonth > 12) { selectedMonth = 1; selectedYear += 1; }
+      if (selectedMonth < 1) { selectedMonth = 12; selectedYear -= 1; }
+      renderAll();
+    }
+
+    function jumpToCurrentMonth() {
+      const d = new Date();
+      selectedYear = d.getFullYear();
+      selectedMonth = d.getMonth() + 1;
+      renderAll();
+    }
+
+    function getCurrentSpending() {
+      const key = getMonthKey();
+      if (!state.spendingByMonth[key]) state.spendingByMonth[key] = [];
+      return state.spendingByMonth[key];
     }
 
     function fmt(num) {
@@ -315,13 +406,10 @@
       currentInputType = type;
       ['spending', 'income', 'expense', 'savings'].forEach(t => {
         const btn = document.getElementById('subtab-' + t);
-        if (t === type) {
-          btn.className = 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition';
-        } else {
-          btn.className = 'py-2 rounded-lg text-slate-500 transition';
-        }
+        btn.className = t === type
+          ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
+          : 'py-2 rounded-lg text-slate-500 transition';
       });
-      document.getElementById('resetSpendingArea').classList.toggle('hidden', type !== 'spending');
       renderItemList();
     }
 
@@ -336,36 +424,65 @@
       saveState();
     }
 
+    function toggleMonthSelect() {
+      const freq = document.getElementById('inputFreq').value;
+      const box = document.getElementById('monthSelectField');
+      const label = document.getElementById('monthSelectLabel');
+      if (freq === 'monthly') {
+        box.classList.add('hidden');
+      } else {
+        box.classList.remove('hidden');
+        label.textContent = freq === 'bimonthly' ? '基準となる月（偶数月／奇数月を判定）' : '発生する月';
+      }
+    }
+
     function openModal(id = null) {
       editingId = id;
       const modal = document.getElementById('itemModal');
       const catField = document.getElementById('categoryField');
       const catSelect = document.getElementById('inputCategory');
+      const freqField = document.getElementById('frequencyField');
+
       const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
+      const hasFreq = currentInputType !== 'spending';
 
       catField.classList.toggle('hidden', !hasCategory);
+      freqField.classList.toggle('hidden', !hasFreq);
+
       if (hasCategory) {
         const cats = currentInputType === 'expense' ? EXPENSE_CATEGORIES : SPENDING_CATEGORIES;
         catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
       }
 
+      const list = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+
       if (id) {
-        const item = state[currentInputType].find(x => x.id === id);
+        const item = list.find(x => x.id === id);
         document.getElementById('modalTitle').textContent = '項目を編集';
         document.getElementById('inputName').value = item.name;
         document.getElementById('inputAmount').value = item.amount;
         if (item.category) catSelect.value = item.category;
+        if (hasFreq) {
+          document.getElementById('inputFreq').value = item.freq || 'monthly';
+          document.getElementById('inputStartMonth').value = item.startMonth || selectedMonth;
+          toggleMonthSelect();
+        }
       } else {
         const placeholders = {
           spending: '例：飲み会、外食、趣味',
-          income: '例：手取り給与、副収入',
-          expense: '例：家賃、光熱費、通信費',
+          income: '例：手取り給与、ボーナス',
+          expense: '例：家賃、水道代、年会費',
           savings: '例：積立NISA、貯金'
         };
         document.getElementById('modalTitle').textContent = '項目を追加';
         document.getElementById('inputName').value = '';
         document.getElementById('inputName').placeholder = placeholders[currentInputType];
         document.getElementById('inputAmount').value = '';
+        if (hasFreq) {
+          document.getElementById('inputFreq').value = 'monthly';
+          document.getElementById('inputStartMonth').value = selectedMonth;
+          toggleMonthSelect();
+        }
       }
       modal.classList.remove('hidden');
     }
@@ -378,22 +495,30 @@
       const name = document.getElementById('inputName').value.trim();
       const amount = Number(document.getElementById('inputAmount').value);
       const category = document.getElementById('inputCategory').value;
+      const freq = document.getElementById('inputFreq').value;
+      const startMonth = Number(document.getElementById('inputStartMonth').value);
+
       const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
+      const hasFreq = currentInputType !== 'spending';
 
       if (!name || isNaN(amount) || amount < 0) {
         alert('項目名と正しい金額を入力してください');
         return;
       }
 
+      const list = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+
       if (editingId) {
-        const item = state[currentInputType].find(x => x.id === editingId);
+        const item = list.find(x => x.id === editingId);
         item.name = name;
         item.amount = amount;
         if (hasCategory) item.category = category;
+        if (hasFreq) { item.freq = freq; item.startMonth = startMonth; }
       } else {
         const newItem = { id: Date.now().toString(), name, amount };
         if (hasCategory) newItem.category = category;
-        state[currentInputType].push(newItem);
+        if (hasFreq) { newItem.freq = freq; newItem.startMonth = startMonth; }
+        list.push(newItem);
       }
       closeModal();
       saveState();
@@ -401,43 +526,55 @@
 
     function deleteItem(id) {
       if (!confirm('この項目を削除しますか？')) return;
-      state[currentInputType] = state[currentInputType].filter(x => x.id !== id);
+      if (currentInputType === 'spending') {
+        const key = getMonthKey();
+        state.spendingByMonth[key] = getCurrentSpending().filter(x => x.id !== id);
+      } else {
+        state[currentInputType] = state[currentInputType].filter(x => x.id !== id);
+      }
       saveState();
     }
 
-    function resetSpendingOnly() {
-      if (!confirm('今月の裁量支出（交際費など）だけをすべて削除して0円に戻しますか？\n※収入・必須支出・貯蓄はそのまま残ります。')) return;
-      state.spending = [];
+    function resetCurrentMonthSpending() {
+      if (!confirm(`${selectedYear}年${selectedMonth}月の裁量支出をすべて削除しますか？`)) return;
+      state.spendingByMonth[getMonthKey()] = [];
       saveState();
       switchTab('home');
     }
 
     function loadSampleData() {
       if (!confirm('現在のデータを上書きしてサンプルデータを読み込みますか？')) return;
-      state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      state = createDefaultData();
       saveState();
       switchTab('home');
     }
 
     function resetAllData() {
       if (!confirm('すべてのデータを削除して0円にしますか？')) return;
-      state = { deductSavings: true, income: [], expense: [], savings: [], spending: [] };
+      state = { deductSavings: true, income: [], expense: [], savings: [], spendingByMonth: {} };
       saveState();
       switchTab('home');
     }
 
     function calcTotals() {
-      const totalIncome = state.income.reduce((s, x) => s + x.amount, 0);
-      const totalExpense = state.expense.reduce((s, x) => s + x.amount, 0);
-      const totalSavings = state.savings.reduce((s, x) => s + x.amount, 0);
-      const totalSpending = state.spending.reduce((s, x) => s + x.amount, 0);
+      const activeIncome = state.income.filter(x => isActiveInMonth(x));
+      const activeExpense = state.expense.filter(x => isActiveInMonth(x));
+      const activeSavings = state.savings.filter(x => isActiveInMonth(x));
+      const spending = getCurrentSpending();
+
+      const totalIncome = activeIncome.reduce((s, x) => s + x.amount, 0);
+      const totalExpense = activeExpense.reduce((s, x) => s + x.amount, 0);
+      const totalSavings = activeSavings.reduce((s, x) => s + x.amount, 0);
+      const totalSpending = spending.reduce((s, x) => s + x.amount, 0);
+
       const discretionaryBudget = totalIncome - totalExpense - (state.deductSavings ? totalSavings : 0);
       const remaining = discretionaryBudget - totalSpending;
-      return { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining };
+      return { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining, activeIncome, activeExpense, activeSavings };
     }
 
     function renderHome() {
-      const { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining } = calcTotals();
+      document.getElementById('currentMonthLabel').textContent = `${selectedYear}年${selectedMonth}月`;
+      const { totalIncome, totalExpense, totalSavings, totalSpending, discretionaryBudget, remaining, activeIncome, activeExpense, activeSavings } = calcTotals();
       const hero = document.getElementById('heroCard');
       const badge = document.getElementById('statusBadge');
 
@@ -456,8 +593,27 @@
       const usedPct = discretionaryBudget > 0 ? Math.min(100, (totalSpending / discretionaryBudget) * 100) : (totalSpending > 0 ? 100 : 0);
       document.getElementById('usedBar').style.width = usedPct + '%';
 
-      document.getElementById('weeklyAmount').textContent = fmt((remaining / 30) * 7);
-      document.getElementById('dailyAmount').textContent = fmt(remaining / 30);
+      const daysInMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+      document.getElementById('weeklyAmount').textContent = fmt((remaining / daysInMonth) * 7);
+
+      // 隔月・年1イベントバナー
+      const specials = [
+        ...activeIncome.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '+' })),
+        ...activeExpense.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '-' })),
+        ...activeSavings.filter(x => x.freq !== 'monthly').map(x => ({ ...x, sign: '貯' }))
+      ];
+      const banner = document.getElementById('specialItemsBanner');
+      if (specials.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('specialItemsList').innerHTML = specials.map(item => `
+          <div class="flex justify-between items-center">
+            <span><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold text-[10px] mr-1">${getFreqBadge(item)}</span>${item.name}</span>
+            <span class="font-bold">${item.sign}${fmt(item.amount)}</span>
+          </div>
+        `).join('');
+      } else {
+        banner.classList.add('hidden');
+      }
 
       document.getElementById('sumIncome').textContent = fmt(totalIncome);
       document.getElementById('sumExpense').textContent = fmt(totalExpense);
@@ -479,31 +635,54 @@
     }
 
     function renderItemList() {
+      const hints = {
+        spending: `${selectedYear}年${selectedMonth}月の交際費・外食・趣味などを記録します。`,
+        income: '毎月・隔月・年1回（ボーナス等）の収入を設定します。',
+        expense: '家賃や水道代（隔月）、年会費（年1回）などの必須支出を設定します。',
+        savings: '積立NISAや先取り貯金を設定します。'
+      };
+      document.getElementById('inputHint').textContent = hints[currentInputType];
+
       const list = document.getElementById('itemList');
-      const items = state[currentInputType];
+      const items = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+
       if (items.length === 0) {
         list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-100">まだ項目がありません</div>';
         return;
       }
-      list.innerHTML = items.map(item => `
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between">
-          <div class="min-w-0 pr-2" onclick="openModal('${item.id}')">
-            <div class="flex items-center gap-1.5">
-              ${item.category ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${currentInputType === 'spending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>` : ''}
-              <span class="text-sm font-bold text-slate-800 truncate">${item.name}</span>
+
+      list.innerHTML = items.map(item => {
+        const active = currentInputType === 'spending' ? true : isActiveInMonth(item);
+        const opacityClass = active ? '' : 'opacity-45';
+        const freqBadge = currentInputType !== 'spending'
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.freq === 'monthly' ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-600'}">${getFreqBadge(item)}</span>`
+          : '';
+        const catBadge = item.category
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${currentInputType === 'spending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>`
+          : '';
+        const inactiveLabel = !active ? `<span class="text-[10px] text-slate-400 ml-1">(${selectedMonth}月は対象外)</span>` : '';
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between ${opacityClass}">
+            <div class="min-w-0 pr-2" onclick="openModal('${item.id}')">
+              <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                ${catBadge}${freqBadge}${inactiveLabel}
+              </div>
+              <div class="text-sm font-bold text-slate-800 truncate">${item.name}</div>
+              <div class="text-base font-extrabold text-slate-700 mt-0.5">${fmt(item.amount)}</div>
             </div>
-            <div class="text-base font-extrabold text-slate-700 mt-0.5">${fmt(item.amount)}</div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="openModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">編集</button>
+              <button onclick="deleteItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-xs font-bold text-rose-500">削除</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="openModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-xs font-bold text-slate-600">編集</button>
-            <button onclick="deleteItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-xs font-bold text-rose-500">削除</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function renderChart() {
-      const { totalExpense, totalSavings, totalSpending, remaining } = calcTotals();
+      const { totalExpense, totalSavings, remaining } = calcTotals();
+      const spending = getCurrentSpending();
       const labels = [];
       const data = [];
       const colors = [];
@@ -520,7 +699,7 @@
       }
 
       const spendingCats = {};
-      state.spending.forEach(s => {
+      spending.forEach(s => {
         spendingCats[s.category || 'その他'] = (spendingCats[s.category || 'その他'] || 0) + s.amount;
       });
       const spendPalette = ['#fbbf24', '#fb923c', '#f59e0b', '#fcd34d', '#fdba74', '#d97706'];
