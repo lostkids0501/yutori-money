@@ -191,6 +191,34 @@
           <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">貯蓄</button>
         </div>
 
+        <!-- 裁量支出カレンダー（日付タップで詳細・記録） -->
+        <div id="spendingCalendarArea" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <span>📅</span> 支出カレンダー
+              <span class="text-[10px] font-normal text-slate-400">（日付タップで絞込）</span>
+            </div>
+            <button id="clearDateFilterBtn" onclick="selectCalendarDate(null)" class="hidden text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-600 active:bg-slate-200">すべて表示</button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+            <div class="text-rose-400">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="text-sky-400">土</div>
+          </div>
+
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+
+          <!-- 選択日のサマリーバー -->
+          <div id="selectedDateBar" class="hidden pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div>
+              <div id="selectedDateLabel" class="text-xs font-extrabold text-slate-800"></div>
+              <div id="selectedDateTotal" class="text-[11px] font-bold text-amber-600"></div>
+            </div>
+            <button onclick="openModal(null, selectedCalendarDate)" class="px-3 py-1.5 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white text-xs font-bold shadow-sm">
+              ＋ この日に記録
+            </button>
+          </div>
+        </div>
+
         <div id="presetArea" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2">
           <div class="text-[11px] font-bold text-slate-500">⚡ ワンタップ入力（押して金額を入れるだけ）</div>
           <div id="presetButtons" class="flex flex-wrap gap-1.5"></div>
@@ -324,6 +352,29 @@
           </button>
         </div>
 
+        <!-- ゆとりを増やすおすすめ（PR） -->
+        <div id="prLinksCard" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-800">💡 ゆとりを増やすおすすめ</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500">PR</span>
+          </div>
+          <div id="prLinksList" class="space-y-2"></div>
+        </div>
+
+        <!-- 開発者を応援する（投げ銭リンク） -->
+        <div id="supportCard" class="hidden bg-amber-50/70 rounded-2xl p-4 border border-amber-100 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">☕</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">開発者を応援する</h2>
+              <p class="text-[11px] text-slate-500">ゆとりマネーは個人で無料運営しています</p>
+            </div>
+          </div>
+          <button onclick="openSupportLink()" class="w-full py-2.5 px-4 rounded-xl bg-amber-400 active:bg-amber-500 text-slate-900 font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
+            <span>☕</span> コーヒー1杯分で応援する
+          </button>
+        </div>
+
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2 text-xs text-slate-500">
           <h2 class="text-sm font-bold text-slate-800">ゆとりマネーについて</h2>
           <p class="font-bold text-emerald-700">「今月、罪悪感なく使えるお金が3秒でわかる。」</p>
@@ -365,6 +416,10 @@
         <button onclick="closeModal()" class="text-slate-400 p-1 text-xl leading-none">✕</button>
       </div>
       <div class="space-y-3">
+        <div id="dateField" class="hidden">
+          <label class="block text-xs font-bold text-slate-500 mb-1">日付</label>
+          <input id="inputDate" type="date" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-emerald-500" />
+        </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 mb-1">項目名</label>
           <input id="inputName" type="text" placeholder="例：飲み会、水道代、車検" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
@@ -465,6 +520,30 @@
   </div>
 
   <script>
+    // ========================================================
+    // ▼ 収益化リンク設定（URLを書き換えるだけで反映されます）
+    // ========================================================
+    const SUPPORT_CONFIG = {
+      enabled: true, // 非表示にしたいときは false に変更
+      url: ''        // 例: 'https://ofuse.me/あなたのID' や Buy Me a Coffee のURL
+    };
+
+    const PR_LINKS = [
+      {
+        enabled: true,
+        title: '新NISAにおすすめのネット証券',
+        desc: '余ったゆとりを自動で積立投資に回す',
+        url: '' // ここにASPのアフィリエイトURLを貼り付け
+      },
+      {
+        enabled: true,
+        title: 'スマホ代の見直し（格安SIM）',
+        desc: '毎月の必須支出を下げてゆとりを増やす',
+        url: '' // ここにASPのアフィリエイトURLを貼り付け
+      }
+    ];
+    // ========================================================
+
     const STORAGE_KEY = 'discretionary_income_pwa_v1';
     const APP_NAME = 'ゆとりマネー';
     const APP_CATCHCOPY = '今月、罪悪感なく使えるお金が3秒でわかる。';
@@ -482,6 +561,18 @@
     const now = new Date();
     let selectedYear = now.getFullYear();
     let selectedMonth = now.getMonth() + 1;
+    let selectedCalendarDate = null; // 'YYYY-MM-DD' または null
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTodayISO() {
+      return formatDateISO(new Date());
+    }
 
     function getMonthKey(y = selectedYear, m = selectedMonth) {
       return `${y}-${String(m).padStart(2, '0')}`;
@@ -491,8 +582,30 @@
       return m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 };
     }
 
+    function getPeriodDateRange(y = selectedYear, m = selectedMonth) {
+      const sd = Number(state.startDay || 1);
+      if (sd === 1) {
+        return {
+          start: new Date(y, m - 1, 1),
+          end: new Date(y, m, 0)
+        };
+      }
+      const start = new Date(y, m - 1, sd);
+      const end = new Date(y, m, sd - 1);
+      return { start, end };
+    }
+
+    function getDefaultDateForCurrentPeriod() {
+      const { start, end } = getPeriodDateRange();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (today >= start && today <= end) return formatDateISO(today);
+      return formatDateISO(start);
+    }
+
     function createDefaultData() {
       const mKey = getMonthKey();
+      const todayStr = getTodayISO();
       return {
         deductSavings: true,
         startDay: 1,
@@ -516,8 +629,8 @@
         ],
         spendingByMonth: {
           [mKey]: [
-            { id: 'sp1', name: '友人との食事', amount: 6000, category: '交際費' },
-            { id: 'sp2', name: 'カフェ・コーヒー豆', amount: 3000, category: '外食・カフェ' }
+            { id: 'sp1', name: '友人との食事', amount: 6000, category: '交際費', date: todayStr },
+            { id: 'sp2', name: 'カフェ・コーヒー豆', amount: 3000, category: '外食・カフェ', date: todayStr }
           ]
         }
       };
@@ -607,11 +720,13 @@
       selectedMonth += delta;
       if (selectedMonth > 12) { selectedMonth = 1; selectedYear += 1; }
       if (selectedMonth < 1) { selectedMonth = 12; selectedYear -= 1; }
+      selectedCalendarDate = null;
       renderAll();
     }
 
     function changeYear(delta) {
       selectedYear += delta;
+      selectedCalendarDate = null;
       renderAll();
     }
 
@@ -619,12 +734,14 @@
       const d = new Date();
       selectedYear = d.getFullYear();
       selectedMonth = d.getMonth() + 1;
+      selectedCalendarDate = null;
       renderAll();
     }
 
     function jumpToMonth(y, m) {
       selectedYear = y;
       selectedMonth = m;
+      selectedCalendarDate = null;
       switchTab('home');
       renderAll();
     }
@@ -644,6 +761,28 @@
       return rounded < 0
         ? '-¥' + Math.abs(rounded).toLocaleString('ja-JP')
         : '¥' + rounded.toLocaleString('ja-JP');
+    }
+
+    function fmtCompact(num) {
+      if (num >= 10000) {
+        const man = (num / 10000).toFixed(1).replace(/\.0$/, '');
+        return `${man}万`;
+      }
+      return Math.round(num).toLocaleString('ja-JP');
+    }
+
+    function fmtDateShort(iso) {
+      if (!iso) return '日付未設定';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
+    function fmtDateJP(iso) {
+      const parts = iso.split('-');
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+      return `${Number(parts[1])}月${Number(parts[2])}日(${w})`;
     }
 
     function switchTab(tab) {
@@ -690,18 +829,104 @@
           ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
           : 'py-2 rounded-lg text-slate-500 transition';
       });
-      document.getElementById('presetArea').classList.toggle('hidden', type !== 'spending');
+      const isSpending = type === 'spending';
+      document.getElementById('presetArea').classList.toggle('hidden', !isSpending);
+      document.getElementById('spendingCalendarArea').classList.toggle('hidden', !isSpending);
       renderItemList();
+    }
+
+    function selectCalendarDate(dateStr) {
+      if (selectedCalendarDate === dateStr) {
+        selectedCalendarDate = null;
+      } else {
+        selectedCalendarDate = dateStr;
+      }
+      renderSpendingCalendar();
+      renderItemList();
+    }
+
+    function renderSpendingCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      const { start, end } = getPeriodDateRange();
+      const spending = getSpendingReadOnly();
+
+      // 日付ごとの合計金額マップを作成
+      const dailyTotals = {};
+      spending.forEach(item => {
+        if (item.date) {
+          dailyTotals[item.date] = (dailyTotals[item.date] || 0) + item.amount;
+        }
+      });
+
+      const todayStr = getTodayISO();
+      const startDow = start.getDay(); // 0(日)〜6(土)
+      const cells = [];
+
+      for (let i = 0; i < startDow; i++) {
+        cells.push('<div class="h-12"></div>');
+      }
+
+      const cur = new Date(start.getTime());
+      let prevMonthNum = -1;
+      while (cur <= end) {
+        const iso = formatDateISO(cur);
+        const dayNum = cur.getDate();
+        const mNum = cur.getMonth() + 1;
+        const dow = cur.getDay();
+        const amt = dailyTotals[iso] || 0;
+        const isSelected = selectedCalendarDate === iso;
+        const isToday = iso === todayStr;
+
+        const showMonthPrefix = (prevMonthNum !== -1 && prevMonthNum !== mNum) || (Number(state.startDay || 1) !== 1 && prevMonthNum === -1);
+        prevMonthNum = mNum;
+
+        const dayText = showMonthPrefix ? `${mNum}/${dayNum}` : `${dayNum}`;
+        const dayColor = isSelected
+          ? 'text-emerald-700'
+          : dow === 0 ? 'text-rose-500' : dow === 6 ? 'text-sky-500' : 'text-slate-700';
+
+        let cellBg = 'bg-slate-50/70 border-transparent';
+        if (amt > 0) cellBg = 'bg-amber-50 border-amber-200/70';
+        if (isSelected) cellBg = 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500';
+
+        const todayDot = isToday ? '<span class="w-1 h-1 rounded-full bg-emerald-500 inline-block ml-0.5 align-middle"></span>' : '';
+
+        cells.push(`
+          <button onclick="selectCalendarDate('${iso}')" class="h-12 rounded-xl border ${cellBg} flex flex-col items-center justify-between py-1 px-0.5 active:scale-95 transition">
+            <div class="text-[10px] font-bold leading-none ${dayColor}">${dayText}${todayDot}</div>
+            <div class="text-[9px] font-extrabold leading-none truncate w-full text-center ${amt > 0 ? 'text-amber-700' : 'text-transparent'}">
+              ${amt > 0 ? fmtCompact(amt) : '-'}
+            </div>
+          </button>
+        `);
+        cur.setDate(cur.getDate() + 1);
+      }
+
+      grid.innerHTML = cells.join('');
+
+      // 選択日バーの更新
+      const clearBtn = document.getElementById('clearDateFilterBtn');
+      const bar = document.getElementById('selectedDateBar');
+      if (selectedCalendarDate) {
+        clearBtn.classList.remove('hidden');
+        bar.classList.remove('hidden');
+        const dayTotal = dailyTotals[selectedCalendarDate] || 0;
+        document.getElementById('selectedDateLabel').textContent = `${fmtDateJP(selectedCalendarDate)} の裁量支出`;
+        document.getElementById('selectedDateTotal').textContent = dayTotal > 0 ? `合計 ${fmt(dayTotal)}` : 'この日の支出はありません';
+      } else {
+        clearBtn.classList.add('hidden');
+        bar.classList.add('hidden');
+      }
     }
 
     function quickAddSpending() {
       switchTab('input');
       switchInputType('spending');
-      openModal();
+      openModal(null, selectedCalendarDate || getDefaultDateForCurrentPeriod());
     }
 
     function openModalWithPreset(name, category) {
-      openModal();
+      openModal(null, selectedCalendarDate || getDefaultDateForCurrentPeriod());
       document.getElementById('inputName').value = name;
       document.getElementById('inputCategory').value = category;
       document.getElementById('inputAmount').focus();
@@ -724,20 +949,23 @@
       }
     }
 
-    function openModal(id = null) {
+    function openModal(id = null, presetDate = null) {
       editingId = id;
       const modal = document.getElementById('itemModal');
+      const dateField = document.getElementById('dateField');
       const catField = document.getElementById('categoryField');
       const catSelect = document.getElementById('inputCategory');
       const freqField = document.getElementById('frequencyField');
       const savePresetField = document.getElementById('savePresetField');
 
-      const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
-      const hasFreq = currentInputType !== 'spending';
+      const isSpending = currentInputType === 'spending';
+      const hasCategory = currentInputType === 'expense' || isSpending;
+      const hasFreq = !isSpending;
 
+      dateField.classList.toggle('hidden', !isSpending);
       catField.classList.toggle('hidden', !hasCategory);
       freqField.classList.toggle('hidden', !hasFreq);
-      savePresetField.classList.toggle('hidden', currentInputType !== 'spending' || !!id);
+      savePresetField.classList.toggle('hidden', !isSpending || !!id);
       document.getElementById('inputSavePreset').checked = false;
 
       if (hasCategory) {
@@ -745,13 +973,16 @@
         catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
       }
 
-      const list = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+      const list = isSpending ? getCurrentSpending() : state[currentInputType];
 
       if (id) {
         const item = list.find(x => x.id === id);
         document.getElementById('modalTitle').textContent = '項目を編集';
         document.getElementById('inputName').value = item.name;
         document.getElementById('inputAmount').value = item.amount;
+        if (isSpending) {
+          document.getElementById('inputDate').value = item.date || getDefaultDateForCurrentPeriod();
+        }
         if (item.category) catSelect.value = item.category;
         if (hasFreq) {
           document.getElementById('inputFreq').value = item.freq || 'monthly';
@@ -770,6 +1001,9 @@
         document.getElementById('inputName').value = '';
         document.getElementById('inputName').placeholder = placeholders[currentInputType];
         document.getElementById('inputAmount').value = '';
+        if (isSpending) {
+          document.getElementById('inputDate').value = presetDate || selectedCalendarDate || getDefaultDateForCurrentPeriod();
+        }
         if (hasFreq) {
           document.getElementById('inputFreq').value = 'monthly';
           document.getElementById('inputStartMonth').value = selectedMonth;
@@ -787,35 +1021,39 @@
     function saveItem() {
       const name = document.getElementById('inputName').value.trim();
       const amount = Number(document.getElementById('inputAmount').value);
+      const dateVal = document.getElementById('inputDate').value;
       const category = document.getElementById('inputCategory').value;
       const freq = document.getElementById('inputFreq').value;
       const startMonth = Number(document.getElementById('inputStartMonth').value);
       const monthlySpread = document.getElementById('inputMonthlySpread').checked;
       const savePreset = document.getElementById('inputSavePreset').checked;
 
-      const hasCategory = currentInputType === 'expense' || currentInputType === 'spending';
-      const hasFreq = currentInputType !== 'spending';
+      const isSpending = currentInputType === 'spending';
+      const hasCategory = currentInputType === 'expense' || isSpending;
+      const hasFreq = !isSpending;
 
       if (!name || isNaN(amount) || amount < 0) {
         alert('項目名と正しい金額を入力してください');
         return;
       }
 
-      const list = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+      const list = isSpending ? getCurrentSpending() : state[currentInputType];
 
       if (editingId) {
         const item = list.find(x => x.id === editingId);
         item.name = name;
         item.amount = amount;
+        if (isSpending) item.date = dateVal || '';
         if (hasCategory) item.category = category;
         if (hasFreq) { item.freq = freq; item.startMonth = startMonth; item.monthlySpread = freq !== 'monthly' && monthlySpread; }
       } else {
         const newItem = { id: Date.now().toString(), name, amount };
+        if (isSpending) newItem.date = dateVal || getDefaultDateForCurrentPeriod();
         if (hasCategory) newItem.category = category;
         if (hasFreq) { newItem.freq = freq; newItem.startMonth = startMonth; newItem.monthlySpread = freq !== 'monthly' && monthlySpread; }
         list.push(newItem);
 
-        if (currentInputType === 'spending' && savePreset) {
+        if (isSpending && savePreset) {
           if (!state.presets.some(p => p.name === name)) {
             state.presets.push({ name, category });
           }
@@ -895,7 +1133,26 @@
 
     function updateStartDay() {
       state.startDay = Number(document.getElementById('startDaySelect').value);
+      selectedCalendarDate = null;
       saveState();
+    }
+
+    // 収益化リンクを開く処理
+    function openSupportLink() {
+      if (!SUPPORT_CONFIG.url) {
+        alert('応援ページを準備中です！');
+        return;
+      }
+      window.open(SUPPORT_CONFIG.url, '_blank', 'noopener,noreferrer');
+    }
+
+    function openPrLink(idx) {
+      const item = PR_LINKS[idx];
+      if (!item || !item.url) {
+        alert('おすすめリンクを準備中です！');
+        return;
+      }
+      window.open(item.url, '_blank', 'noopener,noreferrer');
     }
 
     // SNSシェア関連（金額非表示の割合カード生成＆X投稿）
@@ -1109,6 +1366,7 @@
           }
           if (confirm('現在のデータを上書きしてバックアップを復元しますか？')) {
             state = imported;
+            selectedCalendarDate = null;
             saveState();
             alert('データを復元しました！');
             switchTab('home');
@@ -1124,6 +1382,7 @@
     function resetCurrentMonthSpending() {
       if (!confirm(`${selectedYear}年${selectedMonth}月の裁量支出をすべて削除しますか？`)) return;
       state.spendingByMonth[getMonthKey()] = [];
+      selectedCalendarDate = null;
       saveState();
       switchTab('home');
     }
@@ -1131,6 +1390,7 @@
     function loadSampleData() {
       if (!confirm('現在のデータを上書きしてサンプルデータを読み込みますか？')) return;
       state = createDefaultData();
+      selectedCalendarDate = null;
       saveState();
       switchTab('home');
     }
@@ -1145,6 +1405,7 @@
         memoByMonth: {},
         income: [], expense: [], savings: [], spendingByMonth: {}
       };
+      selectedCalendarDate = null;
       saveState();
       switchTab('home');
     }
@@ -1240,8 +1501,13 @@
 
     function renderItemList() {
       renderPresets();
+      const isSpending = currentInputType === 'spending';
+      if (isSpending) renderSpendingCalendar();
+
       const hints = {
-        spending: `${selectedYear}年${selectedMonth}月の交際費・外食・趣味などを記録します。`,
+        spending: selectedCalendarDate
+          ? `${fmtDateJP(selectedCalendarDate)} の裁量支出を表示しています。`
+          : `${selectedYear}年${selectedMonth}月の裁量支出（日付順）を表示しています。`,
         income: '毎月・隔月・年1回（ボーナス等）の収入を設定します。',
         expense: '家賃や水道代（隔月）、車検・税金（年1回・月割り積立可）を設定します。',
         savings: '積立NISAや先取り貯金を設定します。'
@@ -1249,25 +1515,40 @@
       document.getElementById('inputHint').textContent = hints[currentInputType];
 
       const list = document.getElementById('itemList');
-      const items = currentInputType === 'spending' ? getCurrentSpending() : state[currentInputType];
+      let items = isSpending ? [...getCurrentSpending()] : state[currentInputType];
+
+      if (isSpending) {
+        if (selectedCalendarDate) {
+          items = items.filter(x => x.date === selectedCalendarDate);
+        } else {
+          // 日付の新しい順（日付未設定は最後）
+          items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        }
+      }
 
       if (items.length === 0) {
-        list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-100">まだ項目がありません</div>';
+        const emptyText = isSpending && selectedCalendarDate
+          ? `${fmtDateJP(selectedCalendarDate)} の支出はありません`
+          : 'まだ項目がありません';
+        list.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-white rounded-2xl border border-slate-100">${emptyText}</div>`;
         return;
       }
 
       list.innerHTML = items.map(item => {
-        const effAmt = currentInputType === 'spending' ? item.amount : getEffectiveAmount(item);
+        const effAmt = isSpending ? item.amount : getEffectiveAmount(item);
         const active = effAmt > 0;
         const opacityClass = active ? '' : 'opacity-45';
-        const freqBadge = currentInputType !== 'spending'
+        const dateBadge = isSpending
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.date ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}">${fmtDateShort(item.date)}</span>`
+          : '';
+        const freqBadge = !isSpending
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.freq === 'monthly' ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-600'}">${getFreqBadge(item)}</span>`
           : '';
         const catBadge = item.category
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${currentInputType === 'spending' ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>`
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSpending ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600'}">${item.category}</span>`
           : '';
         const inactiveLabel = !active ? `<span class="text-[10px] text-slate-400 ml-1">(${selectedMonth}月は対象外)</span>` : '';
-        const displayAmount = item.monthlySpread && currentInputType !== 'spending'
+        const displayAmount = item.monthlySpread && !isSpending
           ? `${fmt(effAmt)}<span class="text-xs font-normal text-slate-400"> /月</span>`
           : fmt(item.amount);
 
@@ -1275,7 +1556,7 @@
           <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between ${opacityClass}">
             <div class="min-w-0 pr-2" onclick="openModal('${item.id}')">
               <div class="flex flex-wrap items-center gap-1 mb-0.5">
-                ${catBadge}${freqBadge}${inactiveLabel}
+                ${dateBadge}${catBadge}${freqBadge}${inactiveLabel}
               </div>
               <div class="text-sm font-bold text-slate-800 truncate">${item.name}</div>
               <div class="text-base font-extrabold text-slate-700 mt-0.5">${displayAmount}</div>
@@ -1300,6 +1581,25 @@
         }
       }
       sel.value = state.startDay || 1;
+
+      document.getElementById('supportCard').classList.toggle('hidden', !SUPPORT_CONFIG.enabled);
+
+      const activePrLinks = PR_LINKS.map((item, idx) => ({ ...item, idx })).filter(x => x.enabled);
+      const prCard = document.getElementById('prLinksCard');
+      if (activePrLinks.length > 0) {
+        prCard.classList.remove('hidden');
+        document.getElementById('prLinksList').innerHTML = activePrLinks.map(item => `
+          <button onclick="openPrLink(${item.idx})" class="w-full py-2.5 px-3.5 rounded-xl bg-slate-50 active:bg-slate-100 border border-slate-100 text-left flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${item.title}</div>
+              <div class="text-[11px] text-slate-500 truncate">${item.desc}</div>
+            </div>
+            <span class="text-slate-400 text-xs shrink-0">↗</span>
+          </button>
+        `).join('');
+      } else {
+        prCard.classList.add('hidden');
+      }
     }
 
     function renderChart() {
