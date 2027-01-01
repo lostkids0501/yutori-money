@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>ゆとりマネー｜今月、罪悪感なく使えるお金が3秒でわかる。</title>
-  <meta name="description" content="今月、罪悪感なく使えるお金が3秒でわかる。手取りから必須支出と先取り貯蓄を引いた「ゆとり（裁量収入）」をシンプルに管理できる無料家計アプリ。" />
+  <meta name="description" content="今月、罪悪感なく使えるお金が3秒でわかる。手取りから固定費と先取り貯蓄を引いた「ゆとり」をシンプルに管理できる無料家計アプリ。" />
 
   <!-- OGP設定（SNS・LINEシェア時のカード表示） -->
   <meta property="og:title" content="ゆとりマネー" />
@@ -63,23 +63,23 @@
     </header>
 
     <!-- メインコンテンツ -->
-    <main class="p-4 space-y-4">
+    <main class="p-4 space-y-3.5">
 
-      <!-- タブ1: ホーム -->
-      <section id="tab-home" class="space-y-4">
+      <!-- タブ1: ホーム（1スクロールで完結するスリム設計） -->
+      <section id="tab-home" class="space-y-3.5">
         <!-- メインカード（残り使えるお金） -->
         <div id="heroCard" class="rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500">
           <div class="flex items-center justify-between opacity-90 text-xs font-medium mb-1">
-            <span>この月あと使えるお金（ゆとり余力）</span>
-            <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">プラス</span>
+            <span>今月、罪悪感なく使えるお金</span>
+            <span id="statusBadge" class="px-2 py-0.5 rounded-full bg-white/20">ゆとりあり</span>
           </div>
           <div id="remainingAmount" class="text-4xl font-extrabold tracking-tight my-2">¥0</div>
 
-          <!-- 裁量予算の消化バー -->
+          <!-- ゆとり予算の消化バー -->
           <div class="mt-3">
             <div class="flex justify-between text-[11px] opacity-90 mb-1">
-              <span>使用済み: <strong id="usedDiscretionaryText">¥0</strong></span>
-              <span>月の予算: <strong id="totalDiscretionaryText">¥0</strong></span>
+              <span>使ったお金: <strong id="usedDiscretionaryText">¥0</strong></span>
+              <span>ゆとり予算: <strong id="totalDiscretionaryText">¥0</strong></span>
             </div>
             <div class="w-full h-2 bg-black/15 rounded-full overflow-hidden">
               <div id="usedBar" class="bg-white h-full transition-all" style="width: 0%"></div>
@@ -92,107 +92,129 @@
           </div>
         </div>
 
-        <!-- 今月の隔月・年1イベントお知らせ -->
-        <div id="specialItemsBanner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 space-y-1.5">
+        <!-- 今月の隔月・年1イベントお知らせ（該当がある月だけ表示） -->
+        <div id="specialItemsBanner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-3 space-y-1">
           <div class="text-xs font-bold text-indigo-700 flex items-center gap-1">
             <span>📅</span> この月に発生する隔月・年1項目
           </div>
           <div id="specialItemsList" class="text-xs text-indigo-900 space-y-1"></div>
         </div>
 
-        <!-- クイック追加＆SNSシェアボタン -->
-        <div class="space-y-2">
-          <button onclick="quickAddSpending()" class="w-full py-3 rounded-2xl bg-white active:bg-slate-100 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
-            <span>＋</span> 交際費・裁量支出を記録する
+        <!-- クイックアクション（記録＆シェアを横並びでコンパクトに） -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="quickAddSpending()" class="col-span-2 py-3 rounded-2xl bg-white active:bg-slate-100 border border-emerald-200 text-emerald-700 font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
+            <span>＋</span> 使ったお金を記録
           </button>
-          <button onclick="openShareModal()" class="w-full py-2.5 rounded-2xl bg-slate-800 active:bg-slate-900 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
-            <span>📤</span> 今月のバランスをシェア（金額非表示）
+          <button onclick="openShareModal()" class="col-span-1 py-3 rounded-2xl bg-slate-800 active:bg-slate-900 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1">
+            <span>📤</span> シェア
           </button>
-        </div>
-
-        <!-- 繰り越し＆ご褒美メモカード -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-sm font-bold text-slate-800">先月からの繰り越し</div>
-              <div id="carryOverValue" class="text-base font-extrabold text-emerald-600 mt-0.5">+¥0</div>
-            </div>
-            <div class="flex flex-wrap items-center justify-end gap-1.5">
-              <button onclick="openCarryOverModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] font-bold">変更</button>
-              <button onclick="applyPrevMonthCarryOver()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-700 text-[11px] font-bold">先月分を反映</button>
-              <button id="clearCarryOverBtn" onclick="clearCarryOver()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-600 text-[11px] font-bold">解除</button>
-            </div>
-          </div>
-          <div class="pt-2 border-t border-slate-100">
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">✨ 余剰の使い道・ご褒美メモ</label>
-            <input id="monthMemoInput" type="text" onchange="saveMonthMemo()" placeholder="例：余り1万円はNISA追加、3千円はスイーツご褒美！" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
-          </div>
         </div>
 
         <!-- 手取り収入の配分バー -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
           <div class="flex justify-between items-center text-sm font-bold">
             <span>手取り収入の配分</span>
             <span id="discretionaryRate" class="text-emerald-600">0%</span>
           </div>
-          <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+          <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
             <div id="barExpense" class="bg-rose-400 h-full transition-all" style="width: 0%"></div>
             <div id="barSavings" class="bg-sky-400 h-full transition-all" style="width: 0%"></div>
             <div id="barSpending" class="bg-amber-400 h-full transition-all" style="width: 0%"></div>
             <div id="barRemaining" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
           </div>
-          <div class="grid grid-cols-2 gap-y-1 text-xs text-slate-500 pt-1">
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>必須支出</span>
+          <div class="grid grid-cols-2 gap-y-1 text-[11px] text-slate-500 pt-0.5">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-400 inline-block"></span>固定費・生活費</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>先取り貯蓄</span>
-            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>裁量支出（使用済）</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>使ったお金</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>残り（ゆとり）</span>
           </div>
         </div>
 
-        <!-- サマリー数値 -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-            <div class="text-[11px] text-slate-500">手取り収入</div>
-            <div id="sumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
-          </div>
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-            <div class="text-[11px] text-slate-500">必須支出（月割含）</div>
-            <div id="sumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
-          </div>
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-            <div class="text-[11px] text-slate-500">先取り貯蓄</div>
-            <div id="sumSavings" class="text-base font-bold text-sky-500 mt-0.5">¥0</div>
-          </div>
-          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-            <div class="text-[11px] text-slate-500">裁量支出（交際費等）</div>
-            <div id="sumSpending" class="text-base font-bold text-amber-500 mt-0.5">¥0</div>
-          </div>
-        </div>
+        <!-- 折りたたみ：詳細・繰り越し・ご褒美メモ・貯蓄トグル -->
+        <div>
+          <button onclick="toggleHomeDetails()" class="w-full py-2.5 px-4 rounded-2xl bg-slate-200/60 active:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-between transition">
+            <span>詳細・繰り越し・ご褒美メモを見る</span>
+            <span id="homeDetailsArrow" class="text-slate-400 transition-transform">▾</span>
+          </button>
 
-        <!-- 先取り貯蓄トグル -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
-          <div>
-            <div class="text-sm font-bold text-slate-800">先取り貯蓄を差し引く</div>
-            <div class="text-xs text-slate-500">OFFにすると貯蓄を含めた余剰額を表示</div>
+          <div id="homeDetailsPanel" class="hidden space-y-3 mt-3">
+            <!-- サマリー数値 -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="text-[11px] text-slate-500">手取り収入</div>
+                <div id="sumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
+              </div>
+              <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="text-[11px] text-slate-500">固定費・生活費</div>
+                <div id="sumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
+              </div>
+              <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="text-[11px] text-slate-500">先取り貯蓄</div>
+                <div id="sumSavings" class="text-base font-bold text-sky-500 mt-0.5">¥0</div>
+              </div>
+              <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
+                <div class="text-[11px] text-slate-500">使ったお金（ゆとり支出）</div>
+                <div id="sumSpending" class="text-base font-bold text-amber-500 mt-0.5">¥0</div>
+              </div>
+            </div>
+
+            <!-- 繰り越し＆ご褒美メモカード -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold text-slate-800">先月からの繰り越し</div>
+                  <div id="carryOverValue" class="text-base font-extrabold text-emerald-600 mt-0.5">+¥0</div>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                  <button onclick="openCarryOverModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] font-bold">変更</button>
+                  <button onclick="applyPrevMonthCarryOver()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-700 text-[11px] font-bold">先月分を反映</button>
+                  <button id="clearCarryOverBtn" onclick="clearCarryOver()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-600 text-[11px] font-bold">解除</button>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-slate-100">
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">✨ 余ったゆとりの使い道・ご褒美メモ</label>
+                <input id="monthMemoInput" type="text" onchange="saveMonthMemo()" placeholder="例：余り1万円はNISA追加、3千円はスイーツご褒美！" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+
+            <!-- 先取り貯蓄トグル -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-bold text-slate-800">先取り貯蓄を予算から引く</div>
+                <div class="text-xs text-slate-500">OFFにすると貯蓄を含めた残り額を表示</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="deductSavingsToggle" class="sr-only peer" checked onchange="toggleSavingsDeduct()" />
+                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+            </div>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="deductSavingsToggle" class="sr-only peer" checked onchange="toggleSavingsDeduct()" />
-            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-          </label>
         </div>
       </section>
 
       <!-- タブ2: 入力 -->
-      <section id="tab-input" class="hidden space-y-4">
+      <section id="tab-input" class="hidden space-y-3.5">
         <div class="grid grid-cols-4 bg-slate-200/70 p-1 rounded-xl text-[11px] font-bold">
-          <button onclick="switchInputType('spending')" id="subtab-spending" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">裁量支出</button>
+          <button onclick="switchInputType('spending')" id="subtab-spending" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">使ったお金</button>
           <button onclick="switchInputType('income')" id="subtab-income" class="py-2 rounded-lg text-slate-500 transition">収入</button>
-          <button onclick="switchInputType('expense')" id="subtab-expense" class="py-2 rounded-lg text-slate-500 transition">必須支出</button>
+          <button onclick="switchInputType('expense')" id="subtab-expense" class="py-2 rounded-lg text-slate-500 transition">固定費</button>
           <button onclick="switchInputType('savings')" id="subtab-savings" class="py-2 rounded-lg text-slate-500 transition">貯蓄</button>
         </div>
 
-        <!-- 裁量支出カレンダー（日付タップで詳細・記録） -->
-        <div id="spendingCalendarArea" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+        <!-- 使ったお金：リスト／カレンダー切り替えバー -->
+        <div id="spendingViewToggleArea" class="flex items-center justify-between">
+          <div id="inputHint" class="text-xs text-slate-500"></div>
+          <div class="inline-flex bg-slate-200/70 p-0.5 rounded-lg text-[11px] font-bold shrink-0 ml-2">
+            <button onclick="switchSpendingView('list')" id="view-btn-list" class="px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition">リスト</button>
+            <button onclick="switchSpendingView('calendar')" id="view-btn-calendar" class="px-2.5 py-1 rounded-md text-slate-500 transition">📅 カレンダー</button>
+          </div>
+        </div>
+
+        <!-- 収入・固定費・貯蓄用のヒント -->
+        <div id="otherInputHint" class="hidden text-xs text-slate-500 px-1"></div>
+
+        <!-- ゆとり支出カレンダー（カレンダー表示モードのときのみ表示） -->
+        <div id="spendingCalendarArea" class="hidden bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
           <div class="flex items-center justify-between">
             <div class="text-xs font-bold text-slate-700 flex items-center gap-1">
               <span>📅</span> 支出カレンダー
@@ -219,12 +241,12 @@
           </div>
         </div>
 
-        <div id="presetArea" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2">
-          <div class="text-[11px] font-bold text-slate-500">⚡ ワンタップ入力（押して金額を入れるだけ）</div>
+        <!-- ワンタップ入力（リスト表示のときのみ表示） -->
+        <div id="presetArea" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 space-y-2">
+          <div class="text-[11px] font-bold text-slate-500">⚡ ワンタップ入力</div>
           <div id="presetButtons" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <div id="inputHint" class="text-xs text-slate-500 px-1"></div>
         <div id="itemList" class="space-y-2.5"></div>
 
         <button onclick="openModal()" class="w-full py-3.5 rounded-2xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5">
@@ -234,7 +256,6 @@
 
       <!-- タブ3: 分析（月別バランス / 年間まとめ） -->
       <section id="tab-analytics" class="hidden space-y-4">
-        <!-- 分析サブタブ -->
         <div class="grid grid-cols-2 bg-slate-200/70 p-1 rounded-xl text-xs font-bold">
           <button onclick="switchAnalyticsMode('month')" id="an-tab-month" class="py-2 rounded-lg bg-white text-slate-800 shadow-sm transition">月別バランス</button>
           <button onclick="switchAnalyticsMode('year')" id="an-tab-year" class="py-2 rounded-lg text-slate-500 transition">年間まとめ</button>
@@ -259,21 +280,19 @@
 
         <!-- 年間まとめ表示 -->
         <div id="analytics-year-view" class="hidden space-y-4">
-          <!-- 年切り替えバー -->
           <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between">
             <button onclick="changeYear(-1)" class="px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-xs font-bold text-slate-600">◀ 前年</button>
             <div id="annualYearTitle" class="text-sm font-extrabold text-slate-800">2027年の年間まとめ</div>
             <button onclick="changeYear(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-xs font-bold text-slate-600">翌年 ▶</button>
           </div>
 
-          <!-- 年間サマリー数値 -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
               <div class="text-[11px] text-slate-500">年間 手取り収入</div>
               <div id="yearSumIncome" class="text-base font-bold text-slate-800 mt-0.5">¥0</div>
             </div>
             <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-              <div class="text-[11px] text-slate-500">年間 必須支出</div>
+              <div class="text-[11px] text-slate-500">年間 固定費・生活費</div>
               <div id="yearSumExpense" class="text-base font-bold text-rose-500 mt-0.5">¥0</div>
             </div>
             <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
@@ -281,21 +300,19 @@
               <div id="yearSumSavings" class="text-base font-bold text-sky-500 mt-0.5">¥0</div>
             </div>
             <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100">
-              <div class="text-[11px] text-slate-500">年間 裁量支出</div>
+              <div class="text-[11px] text-slate-500">年間 使ったお金</div>
               <div id="yearSumSpending" class="text-base font-bold text-amber-500 mt-0.5">¥0</div>
             </div>
           </div>
 
-          <!-- 年間ゆとり合計カード -->
           <div id="yearRemainingCard" class="rounded-2xl p-4 bg-emerald-50 border border-emerald-100 flex items-center justify-between">
             <div>
               <div class="text-xs font-bold text-emerald-800">年間の残り（ゆとり合計）</div>
-              <div class="text-[10px] text-emerald-600">12ヶ月分の余剰・追加投資余力の累計</div>
+              <div class="text-[10px] text-emerald-600">12ヶ月分の余り・追加投資に回せるお金</div>
             </div>
             <div id="yearSumRemaining" class="text-xl font-extrabold text-emerald-700">¥0</div>
           </div>
 
-          <!-- 12ヶ月推移グラフ -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
             <h2 class="text-sm font-bold text-slate-800 mb-1">毎月の収支・ゆとり推移</h2>
             <p class="text-[11px] text-slate-400 mb-3">棒をタップすると金額の詳細が見られます</p>
@@ -304,7 +321,6 @@
             </div>
           </div>
 
-          <!-- 月別一覧（タップでその月へ移動） -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-bold text-slate-800">月別の内訳一覧</h2>
@@ -339,7 +355,7 @@
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
           <h2 class="text-sm font-bold text-slate-800">データ管理</h2>
           <button onclick="resetCurrentMonthSpending()" class="w-full py-3 px-4 rounded-xl bg-amber-50 active:bg-amber-100 text-amber-700 font-bold text-sm text-left flex justify-between items-center">
-            <span>表示中の月の裁量支出だけ削除</span>
+            <span>表示中の月の「使ったお金」だけ削除</span>
             <span class="text-amber-400">→</span>
           </button>
           <button onclick="loadSampleData()" class="w-full py-3 px-4 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm text-left flex justify-between items-center">
@@ -503,7 +519,6 @@
         <button onclick="closeShareModal()" class="text-slate-400 p-1 text-xl leading-none">✕</button>
       </div>
 
-      <!-- 生成された割合カードプレビュー -->
       <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100">
         <canvas id="shareCanvas" width="1080" height="1080" class="w-full h-auto block"></canvas>
       </div>
@@ -521,25 +536,25 @@
 
   <script>
     // ========================================================
-    // ▼ 収益化リンク設定（URLを書き換えるだけで反映されます）
+    // ▼ 収益化リンク設定（URLを入れたら enabled を true に変更）
     // ========================================================
     const SUPPORT_CONFIG = {
-      enabled: true, // 非表示にしたいときは false に変更
-      url: ''        // 例: 'https://ofuse.me/あなたのID' や Buy Me a Coffee のURL
+      enabled: false, // URLを入れたら true に変更
+      url: ''         // 例: 'https://ofuse.me/あなたのID'
     };
 
     const PR_LINKS = [
       {
-        enabled: true,
+        enabled: false, // URLを入れたら true に変更
         title: '新NISAにおすすめのネット証券',
         desc: '余ったゆとりを自動で積立投資に回す',
-        url: '' // ここにASPのアフィリエイトURLを貼り付け
+        url: ''
       },
       {
-        enabled: true,
+        enabled: false, // URLを入れたら true に変更
         title: 'スマホ代の見直し（格安SIM）',
-        desc: '毎月の必須支出を下げてゆとりを増やす',
-        url: '' // ここにASPのアフィリエイトURLを貼り付け
+        desc: '毎月の固定費を下げてゆとりを増やす',
+        url: ''
       }
     ];
     // ========================================================
@@ -561,7 +576,9 @@
     const now = new Date();
     let selectedYear = now.getFullYear();
     let selectedMonth = now.getMonth() + 1;
-    let selectedCalendarDate = null; // 'YYYY-MM-DD' または null
+    let selectedCalendarDate = null;
+    let spendingViewMode = 'list'; // 'list' または 'calendar'
+    let homeDetailsOpen = false;
 
     function formatDateISO(d) {
       const y = d.getFullYear();
@@ -677,6 +694,12 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
+    }
+
+    function toggleHomeDetails() {
+      homeDetailsOpen = !homeDetailsOpen;
+      document.getElementById('homeDetailsPanel').classList.toggle('hidden', !homeDetailsOpen);
+      document.getElementById('homeDetailsArrow').style.transform = homeDetailsOpen ? 'rotate(180deg)' : '';
     }
 
     function getEffectiveAmount(item, month = selectedMonth) {
@@ -829,10 +852,31 @@
           ? 'py-2 rounded-lg bg-white text-slate-800 shadow-sm transition'
           : 'py-2 rounded-lg text-slate-500 transition';
       });
-      const isSpending = type === 'spending';
-      document.getElementById('presetArea').classList.toggle('hidden', !isSpending);
-      document.getElementById('spendingCalendarArea').classList.toggle('hidden', !isSpending);
+      updateInputVisibility();
       renderItemList();
+    }
+
+    function switchSpendingView(mode) {
+      spendingViewMode = mode;
+      if (mode === 'list') selectedCalendarDate = null;
+      document.getElementById('view-btn-list').className = mode === 'list'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-500 transition';
+      document.getElementById('view-btn-calendar').className = mode === 'calendar'
+        ? 'px-2.5 py-1 rounded-md bg-white text-slate-800 shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-slate-500 transition';
+      updateInputVisibility();
+      renderItemList();
+    }
+
+    function updateInputVisibility() {
+      const isSpending = currentInputType === 'spending';
+      const isCalendar = isSpending && spendingViewMode === 'calendar';
+
+      document.getElementById('spendingViewToggleArea').classList.toggle('hidden', !isSpending);
+      document.getElementById('otherInputHint').classList.toggle('hidden', isSpending);
+      document.getElementById('spendingCalendarArea').classList.toggle('hidden', !isCalendar);
+      document.getElementById('presetArea').classList.toggle('hidden', !isSpending || isCalendar);
     }
 
     function selectCalendarDate(dateStr) {
@@ -850,7 +894,6 @@
       const { start, end } = getPeriodDateRange();
       const spending = getSpendingReadOnly();
 
-      // 日付ごとの合計金額マップを作成
       const dailyTotals = {};
       spending.forEach(item => {
         if (item.date) {
@@ -859,7 +902,7 @@
       });
 
       const todayStr = getTodayISO();
-      const startDow = start.getDay(); // 0(日)〜6(土)
+      const startDow = start.getDay();
       const cells = [];
 
       for (let i = 0; i < startDow; i++) {
@@ -904,14 +947,13 @@
 
       grid.innerHTML = cells.join('');
 
-      // 選択日バーの更新
       const clearBtn = document.getElementById('clearDateFilterBtn');
       const bar = document.getElementById('selectedDateBar');
       if (selectedCalendarDate) {
         clearBtn.classList.remove('hidden');
         bar.classList.remove('hidden');
         const dayTotal = dailyTotals[selectedCalendarDate] || 0;
-        document.getElementById('selectedDateLabel').textContent = `${fmtDateJP(selectedCalendarDate)} の裁量支出`;
+        document.getElementById('selectedDateLabel').textContent = `${fmtDateJP(selectedCalendarDate)} の使ったお金`;
         document.getElementById('selectedDateTotal').textContent = dayTotal > 0 ? `合計 ${fmt(dayTotal)}` : 'この日の支出はありません';
       } else {
         clearBtn.classList.add('hidden');
@@ -992,10 +1034,10 @@
         }
       } else {
         const placeholders = {
-          spending: '例：飲み会、外食、趣味',
+          spending: '例：飲み会、外食、カフェ、趣味',
           income: '例：手取り給与、ボーナス',
           expense: '例：家賃、水道代、車検',
-          savings: '例：積立NISA、貯金'
+          savings: '例：積立NISA、先取り貯金'
         };
         document.getElementById('modalTitle').textContent = '項目を追加';
         document.getElementById('inputName').value = '';
@@ -1074,12 +1116,11 @@
       saveState();
     }
 
-    // 繰り越し関連
     function applyPrevMonthCarryOver() {
       const prev = getPrevMonth();
       const prevTotals = calcTotalsFor(prev.y, prev.m);
       const val = Math.max(0, Math.round(prevTotals.remaining));
-      if (confirm(`${prev.y}年${prev.m}月の余剰（${fmt(val)}）を、この月の繰り越し予算として反映しますか？`)) {
+      if (confirm(`${prev.y}年${prev.m}月の残り（${fmt(val)}）を、この月の繰り越し予算として反映しますか？`)) {
         state.carryOverByMonth[getMonthKey()] = val;
         saveState();
       }
@@ -1099,7 +1140,7 @@
       const prevRem = Math.max(0, Math.round(prevTotals.remaining));
 
       document.getElementById('inputCarryOverAmount').value = currentVal > 0 ? currentVal : '';
-      document.getElementById('prevMonthRemainingHint').textContent = `参考：${prev.y}年${prev.m}月の余剰は ${fmt(prevRem)} です`;
+      document.getElementById('prevMonthRemainingHint').textContent = `参考：${prev.y}年${prev.m}月の残りは ${fmt(prevRem)} です`;
       document.getElementById('carryOverModal').classList.remove('hidden');
       document.getElementById('inputCarryOverAmount').focus();
     }
@@ -1137,25 +1178,17 @@
       saveState();
     }
 
-    // 収益化リンクを開く処理
     function openSupportLink() {
-      if (!SUPPORT_CONFIG.url) {
-        alert('応援ページを準備中です！');
-        return;
-      }
+      if (!SUPPORT_CONFIG.url) return;
       window.open(SUPPORT_CONFIG.url, '_blank', 'noopener,noreferrer');
     }
 
     function openPrLink(idx) {
       const item = PR_LINKS[idx];
-      if (!item || !item.url) {
-        alert('おすすめリンクを準備中です！');
-        return;
-      }
+      if (!item || !item.url) return;
       window.open(item.url, '_blank', 'noopener,noreferrer');
     }
 
-    // SNSシェア関連（金額非表示の割合カード生成＆X投稿）
     function getShareRatios() {
       const { totalIncome, totalExpense, totalSavings, totalSpending, carryOver, discretionaryBudget, remaining } = calcTotalsFor();
       const base = (totalIncome + carryOver) > 0 ? (totalIncome + carryOver) : 1;
@@ -1255,9 +1288,9 @@
       ctx.restore();
 
       const items = [
-        { label: '必須支出', pct: expPct, color: '#fb7185' },
+        { label: '固定費・生活費', pct: expPct, color: '#fb7185' },
         { label: '先取り貯蓄', pct: savPct, color: '#38bdf8' },
-        { label: '裁量支出（使用済）', pct: spdPct, color: '#fbbf24' },
+        { label: '使ったお金', pct: spdPct, color: '#fbbf24' },
         { label: '残り（ゆとり）', pct: remPct, color: '#10b981' }
       ];
 
@@ -1338,8 +1371,8 @@
     function shareToX() {
       const { expPct, savPct, budgetRemPct, isOver } = getShareRatios();
       const text = isOver
-        ? `${selectedYear}年${selectedMonth}月のゆとり予算、ちょっと使いすぎた…！来月またリセットして頑張る💪\n（必須支出 ${expPct}% / 先取り貯蓄 ${savPct}%）\n\n${APP_CATCHCOPY}\n#ゆとりマネー\n${APP_URL}`
-        : `${selectedYear}年${selectedMonth}月のゆとり予算、いまのところ残り${budgetRemPct}%キープ中！\nこのまま余ったら追加投資やご褒美に回す✨\n（必須支出 ${expPct}% / 先取り貯蓄 ${savPct}%）\n\n${APP_CATCHCOPY}\n#ゆとりマネー\n${APP_URL}`;
+        ? `${selectedYear}年${selectedMonth}月のゆとり予算、ちょっと使いすぎた…！来月またリセットして頑張る💪\n（固定費・生活費 ${expPct}% / 先取り貯蓄 ${savPct}%）\n\n${APP_CATCHCOPY}\n#ゆとりマネー\n${APP_URL}`
+        : `${selectedYear}年${selectedMonth}月のゆとり予算、いまのところ残り${budgetRemPct}%キープ中！\nこのまま余ったら追加投資やご褒美に回す✨\n（固定費・生活費 ${expPct}% / 先取り貯蓄 ${savPct}%）\n\n${APP_CATCHCOPY}\n#ゆとりマネー\n${APP_URL}`;
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -1380,7 +1413,7 @@
     }
 
     function resetCurrentMonthSpending() {
-      if (!confirm(`${selectedYear}年${selectedMonth}月の裁量支出をすべて削除しますか？`)) return;
+      if (!confirm(`${selectedYear}年${selectedMonth}月の「使ったお金」をすべて削除しますか？`)) return;
       state.spendingByMonth[getMonthKey()] = [];
       selectedCalendarDate = null;
       saveState();
@@ -1436,7 +1469,7 @@
         badge.textContent = '予算オーバー';
       } else {
         hero.className = 'rounded-2xl p-5 text-white shadow-md transition-colors bg-emerald-500';
-        badge.textContent = 'プラス';
+        badge.textContent = 'ゆとりあり';
       }
 
       document.getElementById('remainingAmount').textContent = fmt(remaining);
@@ -1501,18 +1534,22 @@
 
     function renderItemList() {
       renderPresets();
+      updateInputVisibility();
       const isSpending = currentInputType === 'spending';
-      if (isSpending) renderSpendingCalendar();
+      if (isSpending && spendingViewMode === 'calendar') renderSpendingCalendar();
 
-      const hints = {
-        spending: selectedCalendarDate
-          ? `${fmtDateJP(selectedCalendarDate)} の裁量支出を表示しています。`
-          : `${selectedYear}年${selectedMonth}月の裁量支出（日付順）を表示しています。`,
-        income: '毎月・隔月・年1回（ボーナス等）の収入を設定します。',
-        expense: '家賃や水道代（隔月）、車検・税金（年1回・月割り積立可）を設定します。',
-        savings: '積立NISAや先取り貯金を設定します。'
-      };
-      document.getElementById('inputHint').textContent = hints[currentInputType];
+      if (isSpending) {
+        document.getElementById('inputHint').textContent = selectedCalendarDate
+          ? `${fmtDateJP(selectedCalendarDate)} の支出`
+          : `${selectedYear}年${selectedMonth}月の使ったお金`;
+      } else {
+        const otherHints = {
+          income: '毎月・隔月・年1回（ボーナス等）の収入を設定します。',
+          expense: '家賃や水道代（隔月）、車検・税金（年1回・月割り積立可）を設定します。',
+          savings: '積立NISAや先取り貯金を設定します。'
+        };
+        document.getElementById('otherInputHint').textContent = otherHints[currentInputType];
+      }
 
       const list = document.getElementById('itemList');
       let items = isSpending ? [...getCurrentSpending()] : state[currentInputType];
@@ -1521,7 +1558,6 @@
         if (selectedCalendarDate) {
           items = items.filter(x => x.date === selectedCalendarDate);
         } else {
-          // 日付の新しい順（日付未設定は最後）
           items.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
         }
       }
@@ -1610,7 +1646,7 @@
       const colors = [];
 
       if (totalExpense > 0) {
-        labels.push('必須支出');
+        labels.push('固定費・生活費');
         data.push(totalExpense);
         colors.push('#fb7185');
       }
@@ -1627,7 +1663,7 @@
       const spendPalette = ['#fbbf24', '#fb923c', '#f59e0b', '#fcd34d', '#fdba74', '#d97706'];
       Object.entries(spendingCats).forEach(([cat, val], idx) => {
         if (val > 0) {
-          labels.push('裁量:' + cat);
+          labels.push('使ったお金:' + cat);
           data.push(val);
           colors.push(spendPalette[idx % spendPalette.length]);
         }
@@ -1698,7 +1734,7 @@
       const labels = months.map(m => `${m}月`);
       const datasets = [
         {
-          label: '必須支出',
+          label: '固定費・生活費',
           data: monthlyData.map(d => d.totalExpense),
           backgroundColor: '#fb7185',
           borderRadius: 3
@@ -1716,7 +1752,7 @@
 
       datasets.push(
         {
-          label: '裁量支出',
+          label: '使ったお金',
           data: monthlyData.map(d => d.totalSpending),
           backgroundColor: '#fbbf24',
           borderRadius: 3
@@ -1779,7 +1815,7 @@
               <span class="font-extrabold text-slate-700 w-8">${d.m}月</span>
               <div class="text-[11px] text-slate-500">
                 <div>収入 ${fmt(d.totalIncome)}</div>
-                <div>裁量支出 ${fmt(d.totalSpending)}</div>
+                <div>使ったお金 ${fmt(d.totalSpending)}</div>
               </div>
             </div>
             <div class="text-right">
