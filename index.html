@@ -91,14 +91,15 @@
 
         <!-- 繰り越し＆ご褒美メモカード -->
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-sm font-bold text-slate-800">先月からの繰り越し</div>
-              <div id="carryOverHint" class="text-[11px] text-slate-500">浮いた分をこの月の予算にプラス</div>
+              <div id="carryOverValue" class="text-base font-extrabold text-emerald-600 mt-0.5">+¥0</div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <span id="carryOverValue" class="text-sm font-extrabold text-emerald-600">¥0</span>
+            <div class="flex flex-wrap items-center justify-end gap-1.5">
+              <button onclick="openCarryOverModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] font-bold">変更</button>
               <button onclick="applyPrevMonthCarryOver()" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-700 text-[11px] font-bold">先月分を反映</button>
+              <button id="clearCarryOverBtn" onclick="clearCarryOver()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-50 active:bg-rose-100 text-rose-600 text-[11px] font-bold">解除</button>
             </div>
           </div>
           <div class="pt-2 border-t border-slate-100">
@@ -335,6 +336,25 @@
         </div>
       </div>
       <button onclick="saveItem()" class="w-full py-3.5 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm">保存する</button>
+    </div>
+  </div>
+
+  <!-- 繰り越し金額の手動編集モーダル -->
+  <div id="carryOverModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-end justify-center">
+    <div class="modal-sheet bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold text-slate-800">繰り越し金額を変更</h3>
+        <button onclick="closeCarryOverModal()" class="text-slate-400 p-1 text-xl leading-none">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-500">この月に繰り越す金額（円）</label>
+        <input id="inputCarryOverAmount" type="number" inputmode="numeric" placeholder="例：5000" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+        <p id="prevMonthRemainingHint" class="text-[11px] text-slate-500"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="setCarryOverZeroInModal()" class="py-3 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-sm">0円にする</button>
+        <button onclick="saveManualCarryOver()" class="py-3 rounded-xl bg-emerald-500 active:bg-emerald-600 text-white font-bold text-sm">この金額で保存</button>
+      </div>
     </div>
   </div>
 
@@ -663,6 +683,7 @@
       saveState();
     }
 
+    // 繰り越し関連（自動反映・手動変更・解除）
     function applyPrevMonthCarryOver() {
       const prev = getPrevMonth();
       const prevTotals = calcTotalsFor(prev.y, prev.m);
@@ -671,6 +692,47 @@
         state.carryOverByMonth[getMonthKey()] = val;
         saveState();
       }
+    }
+
+    function clearCarryOver() {
+      if (confirm('この月の繰り越しを0円に戻しますか？')) {
+        state.carryOverByMonth[getMonthKey()] = 0;
+        saveState();
+      }
+    }
+
+    function openCarryOverModal() {
+      const currentVal = Number(state.carryOverByMonth[getMonthKey()] || 0);
+      const prev = getPrevMonth();
+      const prevTotals = calcTotalsFor(prev.y, prev.m);
+      const prevRem = Math.max(0, Math.round(prevTotals.remaining));
+
+      document.getElementById('inputCarryOverAmount').value = currentVal > 0 ? currentVal : '';
+      document.getElementById('prevMonthRemainingHint').textContent = `参考：${prev.y}年${prev.m}月の余剰は ${fmt(prevRem)} です`;
+      document.getElementById('carryOverModal').classList.remove('hidden');
+      document.getElementById('inputCarryOverAmount').focus();
+    }
+
+    function closeCarryOverModal() {
+      document.getElementById('carryOverModal').classList.add('hidden');
+    }
+
+    function setCarryOverZeroInModal() {
+      state.carryOverByMonth[getMonthKey()] = 0;
+      closeCarryOverModal();
+      saveState();
+    }
+
+    function saveManualCarryOver() {
+      const raw = document.getElementById('inputCarryOverAmount').value;
+      const val = raw === '' ? 0 : Number(raw);
+      if (isNaN(val) || val < 0) {
+        alert('0以上の正しい金額を入力してください');
+        return;
+      }
+      state.carryOverByMonth[getMonthKey()] = Math.round(val);
+      closeCarryOverModal();
+      saveState();
     }
 
     function saveMonthMemo() {
@@ -787,6 +849,7 @@
 
       // 繰り越し＆メモ
       document.getElementById('carryOverValue').textContent = '+' + fmt(carryOver);
+      document.getElementById('clearCarryOverBtn').classList.toggle('hidden', carryOver <= 0);
       document.getElementById('monthMemoInput').value = state.memoByMonth[getMonthKey()] || '';
 
       // 隔月・年1イベントバナー（月割りではない通常発生分）
